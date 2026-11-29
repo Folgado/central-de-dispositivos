@@ -8,7 +8,7 @@ import sys
 from ctypes import wintypes as w
 from pathlib import Path
 
-from . import RAIZ, argumentos, executavel
+from . import RAIZ, argumentos, executavel, programa_do_sistema
 from .idioma import NOME, NOMES_ATALHO, t
 
 CREATE_NO_WINDOW = 0x08000000
@@ -54,7 +54,7 @@ def nitidez_dpi() -> None:
 
 # ---------------------------------------------------------------- atalhos (área de trabalho / iniciar com o Windows)
 def _pasta(especial: str) -> Path:
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", f"[Environment]::GetFolderPath('{especial}')"],
+    r = subprocess.run([programa_do_sistema("powershell.exe"), "-NoProfile", "-Command", f"[Environment]::GetFolderPath('{especial}')"],
                        capture_output=True, text=True, creationflags=CREATE_NO_WINDOW)
     return Path(r.stdout.strip())
 
@@ -79,7 +79,7 @@ def criar_atalho(onde: str, icone: Path, nome: str | None = None) -> tuple[bool,
     amb = dict(os.environ, ALVO_LNK=str(destino), ALVO_EXE=str(pyw), ALVO_ARGS=args, ALVO_DIR=str(RAIZ),
                ALVO_ICO=f"{icone},0", ALVO_DESC=t("Controllers, sound and monitors in one place",
                                                   "Controles, som e monitores num lugar só"))
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, env=amb,
+    r = subprocess.run([programa_do_sistema("powershell.exe"), "-NoProfile", "-Command", ps], capture_output=True, text=True, env=amb,
                        creationflags=CREATE_NO_WINDOW)
     return destino.exists(), (r.stderr or "").strip()[-300:]
 

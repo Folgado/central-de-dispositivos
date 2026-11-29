@@ -1,22 +1,25 @@
-# 🎛 Central de Dispositivos
+# 🎛 Device Hub
 
-Controles, som e monitores do Windows num lugar só — simples de usar, sem instalar nada além do Python.
+**Controllers, sound and monitors for Windows — in one simple place.**
 
-- 🎮 **Controles** — veja qual controle é o Jogador 1–4 (aperte um botão e a posição acende), escolha o controle principal e desabilite o que atrapalha (ex.: teclado em "modo controle"). Pode reaplicar sua escolha a cada logon.
-- 🔊 **Som** — escolha o aparelho padrão e o de chamadas (saída e microfone) com um clique, veja o nível de cada um e mande aplicativos específicos para aparelhos diferentes (ex.: Discord no headset, jogo nas caixas).
-- 🖥 **Monitores** — desligue as telas sem desligar o PC: downloads, músicas e servidores continuam rodando.
-- ⏰ **Rotinas** — num horário, silencie/abaixe o som e/ou desligue os monitores; no fim, tudo volta como estava. Aviso antes com contagem regressiva (fecha sozinho), adiar e pular o dia.
-- Fica na bandeja (perto do relógio) com atalhos rápidos, inicia com o Windows se você quiser e se atualiza sozinho pelo GitHub.
+*[Leia em português](README.pt-BR.md)*
 
-> Windows 10/11 · Python 3.10+ (só biblioteca padrão) · Licença MIT
+- 🎮 **Controllers** — see which gamepad is Player 1–4 (press a button and its slot lights up), choose your main controller and disable whatever gets in the way (e.g. a keyboard in "controller mode"). It can re-apply your choice at every sign-in.
+- 🔊 **Sound** — pick the default and the calls device (output and microphone) in one click, see each device's level, and send specific apps to different devices (e.g. Discord on the headset, a game on the speakers).
+- 🖥 **Monitors** — turn the screens off without turning the PC off: downloads, music and servers keep running.
+- ⏰ **Routines** — at set times, mute/lower the sound and/or turn the monitors off; at the end, everything goes back to how it was. A warning shows up first with a countdown (it closes by itself), plus postpone and skip-today buttons.
+- Lives in the tray (near the clock) with quick actions, can start with Windows and updates itself from GitHub.
+- English and Portuguese (Brazil) built in — switch in ⚙ Settings.
 
-## Instalar
+> Windows 10/11 · Python 3.10+ (standard library only) · MIT license
 
-**Jeito fácil:** baixe [`Instalar-Central-de-Dispositivos.cmd`](Instalar-Central-de-Dispositivos.cmd) e dê dois cliques. Ele:
+## Install
 
-1. confere o Python e o Git (e oferece instalar pelo `winget` se faltarem);
-2. baixa o programa para `%LOCALAPPDATA%\Programs\CentralDeDispositivos`;
-3. cria os atalhos (área de trabalho + iniciar com o Windows) e abre o programa.
+**Easy way:** download [`Instalar-Central-de-Dispositivos.cmd`](Instalar-Central-de-Dispositivos.cmd) and double-click it. It:
+
+1. checks for Python and Git (and offers to install them with `winget` if missing);
+2. downloads the program to `%LOCALAPPDATA%\Programs\CentralDeDispositivos`;
+3. creates the shortcuts (desktop + start with Windows) and opens the program.
 
 **Manual:**
 
@@ -26,57 +29,57 @@ cd central-de-dispositivos
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
 
-Ou só rodar, sem atalhos: `pythonw central_de_dispositivos.pyw`.
+Or just run it, without shortcuts: `pythonw central_de_dispositivos.pyw`.
 
-### Atualizar
+### Update
 
-Clique em **⟳ Atualizar programa** (canto inferior esquerdo). Ele faz `git pull` e reinicia. Uma faixa amarela aparece quando há versão nova.
+Click **⟳ Update program** (bottom left). It runs `git pull` and restarts. A yellow bar shows up when there is a new version.
 
-## Usar
+## Use
 
-| Página | O que dá para fazer |
+| Page | What you can do |
 |---|---|
-| 🏠 Início | Resumo: som e microfone atuais, Jogador 1, monitores e próxima rotina. Ações rápidas: silenciar tudo / desligar monitores por um tempo. |
-| 🎮 Controles | Lista de dispositivos de jogo com nomes fáceis. **★ Tornar Jogador 1**, **Desabilitar**, **Reabilitar**, **Desfazer tudo**. Mudar a ordem exige administrador (botão "Reabrir como administrador"). |
-| 🔊 Som | Abas **Saída**, **Entrada** e **Aplicativos**. Escolhas por aplicativo ficam salvas e são reaplicadas quando o app abre. |
-| 🖥 Monitores | Desligar agora (volta ao mexer) ou por um tempo (desliga de novo se alguém mexer e largar). |
-| ⏰ Rotinas | Várias rotinas, cada uma com horário, dias da semana ou data única, efeito no som (mudo ou volume X%) e/ou nos monitores (forçar ou respeitar quem está usando), aviso N minutos antes. |
-| ⚙ Configurações | Iniciar com o Windows, fechar para a bandeja, procurar atualizações, abrir a pasta de dados. |
+| 🏠 Home | Summary: current sound output and microphone, Player 1, monitors and the next routine. Quick actions: silence everything / turn the monitors off for a while. |
+| 🎮 Controllers | Gaming devices with friendly names. **★ Make Player 1**, **Disable**, **Re-enable**, **Undo everything**. Changing the order needs administrator rights ("Reopen as administrator" button). |
+| 🔊 Sound | **Output**, **Input** and **Apps** tabs. Per-app choices are saved and re-applied when the app opens. |
+| 🖥 Monitors | Turn off now (back when someone moves) or for a while (turns off again if someone moves and stops). |
+| ⏰ Routines | Several routines, each with times, weekdays or a single date, a sound effect (mute or X% volume) and/or a monitors effect (force, or respect whoever is using the PC), and a warning N minutes before. |
+| ⚙ Settings | Language, start with Windows, close to the tray, update checks, data folder. |
 
-Opções de linha de comando: `--minimizado` (abre na bandeja), `--aplicar-controles` (sem janela: reaplica o Jogador 1 salvo; usado pela tarefa de logon).
+Command-line options: `--minimizado` (starts in the tray), `--aplicar-controles` (no window: re-applies the saved Player 1; used by the sign-in task).
 
-## Privacidade
+## Privacy
 
-- Nada é enviado para a internet. A única conexão é o `git fetch` do próprio repositório, para saber se há versão nova (dá para desligar).
-- Os dados ficam em `%LOCALAPPDATA%\CentralDeDispositivos` (rotinas, escolhas de som por aplicativo, controle preferido). Nenhuma senha, conta ou dado pessoal é guardado.
-- Se você usava os programas antigos (Prioridade de Controles, Gerenciador de Áudio, Desligar Monitores), as rotinas e escolhas deles são importadas na primeira vez.
+- Nothing is sent to the internet. The only connection is a `git fetch` of this repository to check for new versions (can be turned off).
+- Data stays in `%LOCALAPPDATA%\CentralDeDispositivos` (routines, per-app sound choices, favorite controller). No passwords, accounts or personal data are stored. See [PRIVACY.md](PRIVACY.md).
 
-## Como funciona (para quem quer contribuir)
+## Security
+
+- The program never elevates by itself. Only "Reopen as administrator" (Controllers page) and "Keep this Player 1 when Windows starts" ask Windows for administrator rights, and both show the Windows confirmation.
+- The sign-in task runs as administrator, so it runs a copy of the program in `Program Files` (only administrators can change it) with Python in isolated mode. It requires Python installed for all users.
+- Found a vulnerability? See [SECURITY.md](SECURITY.md).
+
+## How it works (for contributors)
 
 ```
-central_de_dispositivos.pyw   entrada (sem console)
+central_de_dispositivos.pyw   entry point (no console)
 central/
-  app.py          janela, navegação, bandeja, laços, efeitos das rotinas
-  rotinas.py      decide quando ativar/avisar/encerrar (sem interface; testável)
-  tema.py         cores e componentes visuais padronizados
-  dados.py        config.json e importação dos programas antigos
-  sistema.py      instância única, atalhos, DPI
-  bandeja.py      ícone da bandeja (Shell_NotifyIcon via ctypes)
+  app.py          window, navigation, tray, loops, routine effects
+  rotinas.py      decides when to activate/warn/end (no UI; testable)
+  idioma.py       languages (English default, Portuguese built in, others via JSON)
+  tema.py         colors and shared visual components
+  dados.py        config.json and import from the author's older tools
+  sistema.py      single instance, shortcuts, DPI
+  bandeja.py      tray icon (Shell_NotifyIcon via ctypes)
   atualizador.py  git fetch/pull
-  controles/      detecção (PowerShell + XInput) e ações (pnputil, schtasks)
-  som/            Core Audio via COM/ctypes (padrão, volume, medidores, por app)
-  monitores/      desligar/religar a tela e saber o estado dela
-  paginas/        uma página por item do menu
+  controles/      detection (PowerShell + XInput) and actions (pnputil, schtasks)
+  som/            Core Audio via COM/ctypes (default device, volume, meters, per app)
+  monitores/      turn the screen off/on and track its state
+  paginas/        one page per menu item
 ```
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Apoie
+## Support
 
-A Central de Dispositivos é gratuita. Se ela facilita o seu dia, veja a página **💜 Apoiar** dentro do programa — e uma ⭐ no repositório já ajuda muito.
-
----
-
-### English summary
-
-**Device Hub** for Windows: pick which gamepad is Player 1, set default/communication audio devices and per-app audio routing, turn monitors off without sleeping the PC, and schedule routines (mute/lower volume and/or monitors off) with a countdown warning. Pure Python standard library (tkinter + ctypes), no telemetry, data stored locally in `%LOCALAPPDATA%\CentralDeDispositivos`. MIT licensed. The UI is in Brazilian Portuguese; translations are welcome.
+Device Hub is free. If it makes your day easier, see the **💜 Support the project** page inside the program — and a ⭐ on the repository already helps a lot.

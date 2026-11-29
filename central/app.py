@@ -618,8 +618,10 @@ def main() -> int:
     SIS.nitidez_dpi()
     if "--aplicar-controles" in sys.argv:   # tarefa agendada no logon (como administrador)
         from .controles import acoes as A
-        if not A.eh_admin():
-            return 0 if A.reabrir_como_admin(["--aplicar-controles"]) else 1
+        A.log(f"apply: start (admin={A.eh_admin()}, {sys.executable})")
+        if not A.eh_admin():   # never pop up a UAC prompt at sign-in
+            A.log("apply: not elevated, nothing done")
+            return 1
         return A.aplicar_salvo()
     if not SIS.instancia_unica():
         return 0

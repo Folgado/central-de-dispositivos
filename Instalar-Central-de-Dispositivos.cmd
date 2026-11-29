@@ -1,7 +1,7 @@
 <# :
 @echo off
-rem Instalador da Central de Dispositivos. De dois cliques neste arquivo.
-rem (Arquivo hibrido: o cmd so chama o PowerShell, que executa o restante deste mesmo arquivo.)
+rem Device Hub installer. Double-click this file.
+rem (Hybrid file: cmd only starts PowerShell, which runs the rest of this same file.)
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$f='%~f0'; iex ([IO.File]::ReadAllText($f))"
 echo.
 pause
@@ -9,11 +9,11 @@ exit /b
 #>
 
 # ---------------------------------------------------------------------------
-# Instalador da Central de Dispositivos
-#  1. instala Python e Git pelo winget, se faltarem (pede confirmacao antes)
-#  2. baixa (ou atualiza) o programa do GitHub
-#  3. cria os atalhos (area de trabalho + iniciar com o Windows) e abre o programa
-# Variaveis opcionais: CD_REPO (outro repositorio, ex.: um fork), CD_DESTINO (outra pasta), CD_SEM_ATALHOS=1
+# Device Hub installer
+#  1. installs Python and Git with winget if missing (asks first)
+#  2. downloads (or updates) the program from GitHub
+#  3. creates the shortcuts (desktop + start with Windows) and opens the program
+# Optional variables: CD_REPO (another repository, e.g. a fork), CD_DESTINO (another folder), CD_SEM_ATALHOS=1
 # ---------------------------------------------------------------------------
 $ErrorActionPreference = 'Stop'
 $Repo    = if ($env:CD_REPO) { $env:CD_REPO } else { 'https://github.com/Folgado/central-de-dispositivos.git' }
@@ -21,7 +21,7 @@ $Destino = if ($env:CD_DESTINO) { $env:CD_DESTINO } else { Join-Path $env:LOCALA
 
 function Passo($t) { Write-Host ''; Write-Host "==> $t" -ForegroundColor Cyan }
 function Ok($t)    { Write-Host "    OK: $t" -ForegroundColor Green }
-function Falha($t) { Write-Host ''; Write-Host "ERRO: $t" -ForegroundColor Red; exit 1 }
+function Falha($t) { Write-Host ''; Write-Host "ERROR: $t" -ForegroundColor Red; exit 1 }
 
 function Recarregar-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -47,58 +47,58 @@ function Achar-Python {
 
 function Instalar-Winget($id, $nome) {
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
-        Falha "$nome nao esta instalado e o winget nao existe neste PC. Instale $nome manualmente e rode este instalador de novo."
+        Falha "$nome is not installed and winget is not available on this PC. Install $nome manually and run this installer again."
     }
-    $r = Read-Host "    $nome nao foi encontrado. Instalar agora pelo winget? (S/N)"
-    if ($r -notmatch '^[sSyY]') { Falha "$nome e necessario. Instale e rode o instalador de novo." }
-    winget install --id $id -e --source winget --accept-package-agreements --accept-source-agreements --silent | Out-Host
+    $r = Read-Host "    $nome was not found. Install it now with winget? (Y/N)"
+    if ($r -notmatch '^[sSyY]') { Falha "$nome is required. Install it and run the installer again." }
+    winget install --id $id -e --source winget --scope machine --accept-package-agreements --accept-source-agreements --silent | Out-Host
     Recarregar-Path
 }
 
-Write-Host 'Instalador da Central de Dispositivos' -ForegroundColor White
-Write-Host "Repositorio: $Repo"
-Write-Host "Destino:     $Destino"
+Write-Host 'Device Hub installer' -ForegroundColor White
+Write-Host "Repository:  $Repo"
+Write-Host "Destination: $Destino"
 
 Passo 'Python 3.10+'
 $py = Achar-Python
 if (-not $py) { Instalar-Winget 'Python.Python.3.13' 'Python'; $py = Achar-Python }
-if (-not $py) { Falha 'Nao encontrei o Python depois da instalacao. Reinicie o PC e rode o instalador de novo.' }
+if (-not $py) { Falha 'Python was not found after installing it. Restart the PC and run the installer again.' }
 Ok $py
 
-Passo 'Git (usado para baixar e atualizar o programa)'
+Passo 'Git (used to download and update the program)'
 $git = (Get-Command git.exe -ErrorAction SilentlyContinue).Source
 if (-not $git) {
     Instalar-Winget 'Git.Git' 'Git'
     $git = (Get-Command git.exe -ErrorAction SilentlyContinue).Source
     if (-not $git -and (Test-Path "$env:ProgramFiles\Git\cmd\git.exe")) { $git = "$env:ProgramFiles\Git\cmd\git.exe" }
 }
-if (-not $git) { Falha 'Nao encontrei o Git depois da instalacao. Reinicie o PC e rode o instalador de novo.' }
+if (-not $git) { Falha 'Git was not found after installing it. Restart the PC and run the installer again.' }
 Ok $git
 
-Passo 'Baixando o programa'
+Passo 'Downloading the program'
 if (Test-Path (Join-Path $Destino '.git')) {
-    Write-Host '    Ja instalado: atualizando...'
+    Write-Host '    Already installed: updating...'
     & $git -C $Destino pull --ff-only
-    if ($LASTEXITCODE -ne 0) { Falha 'Nao consegui atualizar. Veja a mensagem acima.' }
+    if ($LASTEXITCODE -ne 0) { Falha 'Could not update. See the message above.' }
 } else {
     if ((Test-Path $Destino) -and (Get-ChildItem $Destino -Force | Select-Object -First 1)) {
-        Falha "A pasta $Destino ja existe e nao esta vazia. Apague-a ou escolha outra (CD_DESTINO) e rode de novo."
+        Falha "The folder $Destino already exists and is not empty. Delete it or choose another one (CD_DESTINO) and run again."
     }
     & $git clone $Repo $Destino
-    if ($LASTEXITCODE -ne 0) { Falha 'Nao consegui baixar o repositorio (sem internet ou sem acesso a ele).' }
+    if ($LASTEXITCODE -ne 0) { Falha 'Could not download the repository (no internet or no access to it).' }
 }
 Ok $Destino
 
 if ($env:CD_SEM_ATALHOS) {
-    Passo 'Atalhos: pulados (CD_SEM_ATALHOS definido)'
+    Passo 'Shortcuts: skipped (CD_SEM_ATALHOS is set)'
 } else {
-    Passo 'Criando atalhos'
+    Passo 'Creating shortcuts'
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Destino 'instalar.ps1')
-    if ($LASTEXITCODE -ne 0) { Falha 'Nao consegui criar os atalhos.' }
-    Passo 'Abrindo o programa'
+    if ($LASTEXITCODE -ne 0) { Falha 'Could not create the shortcuts.' }
+    Passo 'Opening the program'
     Start-Process $py -ArgumentList "`"$(Join-Path $Destino 'central_de_dispositivos.pyw')`"" -WorkingDirectory $Destino
 }
 
 Write-Host ''
-Write-Host 'Pronto! Use o atalho "Central de Dispositivos" na area de trabalho.' -ForegroundColor Green
-Write-Host 'Para atualizar depois, use o botao "Atualizar programa" dentro dele.'
+Write-Host 'Done! Use the "Device Hub" shortcut on the desktop.' -ForegroundColor Green
+Write-Host 'To update later, use the "Update program" button inside it.'

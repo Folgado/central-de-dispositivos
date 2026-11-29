@@ -25,6 +25,14 @@ CONGELADO = bool(getattr(_sys, "frozen", False))
 
 
 
+def programa_do_sistema(nome: str) -> str:
+    """Full path of a Windows tool (never resolved through PATH or the current folder)."""
+    raiz = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    if nome.lower() == "powershell.exe":
+        return str(raiz / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+    return str(raiz / nome)
+
+
 def executavel() -> str:
     """Programa a chamar para abrir de novo este app (atalhos, tarefa agendada, reabrir como admin)."""
     if CONGELADO:

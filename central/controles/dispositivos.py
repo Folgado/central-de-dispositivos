@@ -9,6 +9,7 @@ from ctypes import wintypes as w
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import programa_do_sistema
 from ..idioma import t
 
 AQUI = Path(__file__).resolve().parent
@@ -100,7 +101,7 @@ def _bom_nome(*cands: str | None) -> str:
 
 
 def ler_brutos() -> list[dict]:
-    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PS1)],
+    r = subprocess.run([programa_do_sistema("powershell.exe"), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PS1)],
                        capture_output=True, timeout=120, creationflags=CREATE_NO_WINDOW)
     txt = r.stdout.decode("utf-8-sig", errors="replace").strip()
     if not txt:

@@ -11,7 +11,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .. import DADOS, argumentos, executavel
+import shutil
+
+from .. import DADOS, ENTRADA, argumentos, executavel, programa_do_sistema
 from . import dispositivos as D
 from ..idioma import t
 
@@ -19,6 +21,10 @@ PASTA = DADOS / "controles"
 ESTADO = PASTA / "estado.json"
 LOG = PASTA / "acoes.log"
 TAREFA = "CentralDeDispositivos-Controles"
+# The sign-in task runs as administrator, so it must not run code that a normal process can change:
+# it runs a copy of the program in Program Files (admin-only) with Python in isolated mode (-I).
+PASTA_PROTEGIDA = Path(os.environ.get("ProgramW6432") or os.environ.get("ProgramFiles") or r"C:\Program Files") / "CentralDeDispositivos"
+SIDS_COMUNS = {"S-1-1-0", "S-1-5-11", "S-1-5-32-545"}   # Everyone, Authenticated Users, Users
 
 
 # ---------------------------------------------------------------- admin
@@ -59,7 +65,7 @@ def log(msg: str) -> None:
 
 # ---------------------------------------------------------------- pnputil
 def _pnputil(acao: str, instance_id: str) -> tuple[bool, str]:
-    r = subprocess.run(["pnputil", f"/{acao}-device", instance_id], capture_output=True,
+    r = subprocess.run([programa_do_sistema("pnputil.exe"), f"/{acao}-device", instance_id], capture_output=True,
                        creationflags=D.CREATE_NO_WINDOW, timeout=60)
     saida = (r.stdout + r.stderr).decode("cp850", errors="replace").strip()
     ok = r.returncode in (0, 3010)   # 3010 = ok, mas pede reinicialização
@@ -125,7 +131,7 @@ def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progres
     D.associar_vagas(lista, vagas)
     novo = next((d for d in lista if d.instance_id == escolhido.instance_id), None)
     if novo and novo.jogador == 1:
-        log(f"prioridade OK: {escolhido.nome}")
+        log(f"priority OK: {escolhido.nome}")
         return True, t("'{n}' is now Player 1.", "'{n}' agora é o Jogador 1.", n=escolhido.nome)
     j = novo.jogador if novo else None
     return False, t("Done, but '{n}' ended up as Player {j}. Some wireless controllers take a while to reconnect; "
@@ -144,9 +150,46 @@ def achar(lista: list[D.Dispositivo], ass: dict) -> D.Dispositivo | None:
 
 
 # ---------------------------------------------------------------- tarefa no logon
+def _usuarios_podem_alterar(pasta: Path) -> bool:
+    """True if non-admin accounts (or the current user) can write to the folder."""
+    ps = ("$a=(Get-Acl -LiteralPath $env:ALVO).Access | ? { $_.AccessControlType -eq 'Allow' -and "
+          "$_.FileSystemRights -match 'Write|Modify|FullControl|CreateFiles|AppendData' };"
+          "$a | % { try { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } catch {} };"
+          "[Security.Principal.WindowsIdentity]::GetCurrent().User.Value")
+    r = subprocess.run([programa_do_sistema("powershell.exe"), "-NoProfile", "-Command", ps], capture_output=True,
+                       text=True, env=dict(os.environ, ALVO=str(pasta)), creationflags=D.CREATE_NO_WINDOW)
+    linhas = [x.strip() for x in r.stdout.splitlines() if x.strip()]
+    if r.returncode != 0 or not linhas:
+        return True   # unknown: assume unsafe
+    eu, sids = linhas[-1], set(linhas[:-1])
+    return bool(sids & (SIDS_COMUNS | {eu}))
+
+
+def _copiar_protegida() -> Path:
+    """Copies the program to Program Files (only administrators can change it there)."""
+    if PASTA_PROTEGIDA.exists():
+        shutil.rmtree(PASTA_PROTEGIDA)
+    shutil.copytree(ENTRADA.parent / "central", PASTA_PROTEGIDA / "central",
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copy2(ENTRADA, PASTA_PROTEGIDA / ENTRADA.name)
+    return PASTA_PROTEGIDA / ENTRADA.name
+
+
 def criar_tarefa_logon() -> tuple[bool, str]:
-    cmd = subprocess.list2cmdline([executavel(), *argumentos("--aplicar-controles")])
-    r = subprocess.run(["schtasks", "/Create", "/TN", TAREFA, "/TR", cmd, "/SC", "ONLOGON",
+    interpretador = Path(executavel())
+    if _usuarios_podem_alterar(interpretador.parent):
+        return False, t("For safety, this option needs Python installed for all users (in a folder only administrators "
+                        "can change). Python here is in {p}, which normal programs can modify.",
+                        "Por segurança, esta opção precisa do Python instalado para todos os usuários (numa pasta que só "
+                        "administradores alteram). O Python daqui está em {p}, que programas comuns podem modificar.",
+                        p=interpretador.parent)
+    try:
+        entrada = _copiar_protegida()
+    except OSError as ex:
+        return False, t("Couldn't copy the program to {p}: {e}", "Não consegui copiar o programa para {p}: {e}",
+                        p=PASTA_PROTEGIDA, e=ex)
+    cmd = f'"{interpretador}" -I "{entrada}" --aplicar-controles'   # schtasks needs every path quoted
+    r = subprocess.run([programa_do_sistema("schtasks.exe"), "/Create", "/TN", TAREFA, "/TR", cmd, "/SC", "ONLOGON",
                         "/RL", "HIGHEST", "/DELAY", "0000:30", "/F"],
                        capture_output=True, creationflags=D.CREATE_NO_WINDOW)
     saida = (r.stdout + r.stderr).decode("cp850", errors="replace").strip()
@@ -155,13 +198,14 @@ def criar_tarefa_logon() -> tuple[bool, str]:
 
 
 def remover_tarefa_logon() -> tuple[bool, str]:
-    r = subprocess.run(["schtasks", "/Delete", "/TN", TAREFA, "/F"], capture_output=True,
+    r = subprocess.run([programa_do_sistema("schtasks.exe"), "/Delete", "/TN", TAREFA, "/F"], capture_output=True,
                        creationflags=D.CREATE_NO_WINDOW)
+    shutil.rmtree(PASTA_PROTEGIDA, ignore_errors=True)
     return r.returncode == 0, (r.stdout + r.stderr).decode("cp850", errors="replace").strip()
 
 
 def tarefa_existe() -> bool:
-    r = subprocess.run(["schtasks", "/Query", "/TN", TAREFA], capture_output=True, creationflags=D.CREATE_NO_WINDOW)
+    r = subprocess.run([programa_do_sistema("schtasks.exe"), "/Query", "/TN", TAREFA], capture_output=True, creationflags=D.CREATE_NO_WINDOW)
     return r.returncode == 0
 
 
@@ -169,18 +213,18 @@ def aplicar_salvo() -> int:
     """Modo sem janela (logon): garante que o controle preferido seja o Jogador 1."""
     ass = carregar().get("prioridade")
     if not ass:
-        log("aplicar: nenhuma prioridade salva")
+        log("apply: no saved favorite controller")
         return 0
     for tentativa in range(6):   # controles sem fio podem demorar a conectar após o logon
         lista = D.detectar()
         d = achar(lista, ass)
         if d and d.jogador == 1:
-            log(f"aplicar: '{d.nome}' já é Jogador 1")
+            log(f"apply: '{d.nome}' is already Player 1")
             return 0
         if d and d.xinput and not d.desabilitado:
             ok, msg = dar_prioridade(d, lista, progresso=log)
-            log(f"aplicar: {msg}")
+            log(f"apply: {msg}")
             return 0 if ok else 1
         time.sleep(10)
-    log("aplicar: controle preferido não encontrado (desligado?)")
+    log("apply: favorite controller not found (turned off?)")
     return 1
