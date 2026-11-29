@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import ENTRADA, RAIZ
+from . import RAIZ, argumentos, executavel
 
 PASTA = RAIZ
 CREATE_NO_WINDOW = 0x08000000
@@ -78,8 +78,5 @@ def atualizar() -> tuple[bool, str]:
 
 def reiniciar(args: list[str]) -> None:
     """Abre o programa de novo (versão atualizada) e encerra este processo."""
-    exe = Path(sys.executable)
-    if exe.name.lower() == "python.exe" and exe.with_name("pythonw.exe").exists():
-        exe = exe.with_name("pythonw.exe")
-    subprocess.Popen([str(exe), str(ENTRADA), *args], cwd=str(PASTA), close_fds=True)
+    subprocess.Popen([executavel(), *argumentos(*args)], cwd=str(PASTA), close_fds=True)
     os._exit(0)

@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .. import DADOS, ENTRADA
+from .. import DADOS, argumentos, executavel
 from . import dispositivos as D
 
 PASTA = DADOS / "controles"
@@ -29,8 +29,10 @@ def eh_admin() -> bool:
 
 
 def reabrir_como_admin(args: list[str]) -> bool:
-    exe = sys.executable.replace("python.exe", "pythonw.exe") if "--aplicar-controles" not in args else sys.executable
-    params = " ".join(f'"{a}"' for a in [str(ENTRADA), *args])
+    exe = executavel()
+    if "--aplicar-controles" in args and exe.lower().endswith("pythonw.exe"):
+        exe = exe[:-len("pythonw.exe")] + "python.exe"
+    params = subprocess.list2cmdline(argumentos(*args))
     r = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1)
     return r > 32
 
@@ -139,9 +141,7 @@ def achar(lista: list[D.Dispositivo], ass: dict) -> D.Dispositivo | None:
 
 # ---------------------------------------------------------------- tarefa no logon
 def criar_tarefa_logon() -> tuple[bool, str]:
-    exe = Path(sys.executable).with_name("pythonw.exe")
-    app = ENTRADA
-    cmd = f'"{exe}" "{app}" --aplicar-controles'
+    cmd = subprocess.list2cmdline([executavel(), *argumentos("--aplicar-controles")])
     r = subprocess.run(["schtasks", "/Create", "/TN", TAREFA, "/TR", cmd, "/SC", "ONLOGON",
                         "/RL", "HIGHEST", "/DELAY", "0000:30", "/F"],
                        capture_output=True, creationflags=D.CREATE_NO_WINDOW)

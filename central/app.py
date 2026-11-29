@@ -9,7 +9,9 @@ import tkinter as tk
 from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 
-from . import DADOS, NOME, VERSAO
+from . import CONGELADO, DADOS, EMPACOTADO, NOME, VERSAO
+
+ATUALIZA_PELO_GIT = not (CONGELADO or EMPACOTADO)   # a versão da Store se atualiza pela própria Store
 from . import atualizador as U
 from . import bandeja as B
 from . import icone as I
@@ -74,7 +76,7 @@ class App(tk.Tk):
         self.ir("inicio")
         self.after(300, self._loop_rapido)
         self.after(1000, self._loop_segundo)
-        if self.cfg.get("verificar_atualizacoes", True):
+        if ATUALIZA_PELO_GIT and self.cfg.get("verificar_atualizacoes", True):
             self.after(2500, lambda: self.verificar_atualizacao(silencioso=True))
 
     # ------------------------------------------------------------ layout
@@ -122,13 +124,14 @@ class App(tk.Tk):
 
         rod = tk.Frame(lateral, bg=COR["lateral"], padx=16, pady=14)
         rod.pack(side="bottom", fill="x")
-        self.lbl_versao = tk.Label(rod, text=f"versão {VERSAO} • {U.versao_local()}", font=(FONTE, 8),
-                                   bg=COR["lateral"], fg=COR["lateral_txt"], anchor="w")
+        versao = f"versão {VERSAO}" + (f" • {U.versao_local()}" if ATUALIZA_PELO_GIT else "")
+        self.lbl_versao = tk.Label(rod, text=versao, font=(FONTE, 8), bg=COR["lateral"], fg=COR["lateral_txt"], anchor="w")
         self.lbl_versao.pack(fill="x")
-        b = tk.Label(rod, text="⟳  Atualizar programa", font=(FONTE, 10, "bold"), bg=COR["lateral_ativo"], fg="white",
-                     padx=10, pady=6, cursor="hand2")
-        b.pack(fill="x", pady=(6, 0))
-        b.bind("<Button-1>", lambda e: self.verificar_atualizacao(silencioso=False))
+        if ATUALIZA_PELO_GIT:
+            b = tk.Label(rod, text="⟳  Atualizar programa", font=(FONTE, 10, "bold"), bg=COR["lateral_ativo"], fg="white",
+                         padx=10, pady=6, cursor="hand2")
+            b.pack(fill="x", pady=(6, 0))
+            b.bind("<Button-1>", lambda e: self.verificar_atualizacao(silencioso=False))
 
     def ir(self, chave: str):
         if self.pagina_atual == chave:
@@ -583,7 +586,7 @@ def main() -> int:
     if not SIS.instancia_unica():
         return 0
     app = App()
-    if "--minimizado" in sys.argv:
+    if "--minimizado" in sys.argv or SIS.iniciado_no_logon():
         app.after(800, (lambda: app.withdraw()) if app.bandeja else app.iconify)
     app.mainloop()
     return 0

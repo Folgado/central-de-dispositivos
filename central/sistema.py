@@ -8,7 +8,7 @@ import sys
 from ctypes import wintypes as w
 from pathlib import Path
 
-from . import ENTRADA, NOME
+from . import EMPACOTADO, NOME, RAIZ, argumentos, executavel
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -21,6 +21,7 @@ _k32.CreateEventW.argtypes = [w.LPVOID, w.BOOL, w.BOOL, w.LPCWSTR]
 _k32.OpenEventW.argtypes = [w.DWORD, w.BOOL, w.LPCWSTR]
 _k32.SetEvent.argtypes = [w.HANDLE]
 _k32.CloseHandle.argtypes = [w.HANDLE]
+_k32.GetTickCount64.restype = ctypes.c_uint64
 _k32.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
 _evento = None
 
@@ -63,12 +64,12 @@ def caminho_atalho(onde: str) -> Path:
 
 def criar_atalho(onde: str, icone: Path) -> tuple[bool, str]:
     destino = caminho_atalho(onde)
-    pyw = Path(sys.executable).with_name("pythonw.exe")
-    args = f'"{ENTRADA}"' + (" --minimizado" if onde == "inicializacao" else "")
+    pyw = executavel()
+    args = subprocess.list2cmdline(argumentos(*(["--minimizado"] if onde == "inicializacao" else [])))
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ALVO_LNK);"
           "$s.TargetPath=$env:ALVO_EXE;$s.Arguments=$env:ALVO_ARGS;$s.WorkingDirectory=$env:ALVO_DIR;"
           "$s.IconLocation=$env:ALVO_ICO;$s.Description='Controles, som e monitores num lugar so';$s.Save()")
-    amb = dict(os.environ, ALVO_LNK=str(destino), ALVO_EXE=str(pyw), ALVO_ARGS=args, ALVO_DIR=str(ENTRADA.parent),
+    amb = dict(os.environ, ALVO_LNK=str(destino), ALVO_EXE=str(pyw), ALVO_ARGS=args, ALVO_DIR=str(RAIZ),
                ALVO_ICO=f"{icone},0")
     r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, env=amb,
                        creationflags=CREATE_NO_WINDOW)
@@ -80,3 +81,8 @@ def remover_atalho(onde: str) -> None:
         caminho_atalho(onde).unlink()
     except OSError:
         pass
+
+
+def iniciado_no_logon() -> bool:
+    """Na versão da Store o Windows abre o app no logon sem argumentos: logo após ligar, começa na bandeja."""
+    return EMPACOTADO and _k32.GetTickCount64() < 4 * 60 * 1000

@@ -10,7 +10,7 @@ from ..dados import ler_json
 from ..tema import COR, EMOJI, FONTE, cabecalho, cartao, dica, texto
 
 ARQUIVO = RAIZ / "apoio.json"
-ICONES = {"GitHub Sponsors": "💖", "Ko-fi": "☕", "Pix": "🇧🇷", "Buy Me a Coffee": "☕", "Patreon": "🎨"}
+ICONES = {"GitHub Sponsors": "💖", "Ko-fi": "☕", "Pix": "💠", "Buy Me a Coffee": "☕", "Patreon": "🎨"}
 
 
 class PaginaApoio(tk.Frame):
@@ -30,6 +30,8 @@ class PaginaApoio(tk.Frame):
                 texto(meio, c["nome"], 12, True).pack(fill="x")
                 texto(meio, c.get("descricao", ""), 9, cor=COR["cinza"]).pack(fill="x")
                 link = c["url"].startswith(("https://", "http://"))
+                if not link:
+                    texto(meio, f"Chave: {c['url']}", 10, True, cor=COR["roxo"]).pack(fill="x", pady=(2, 0))
                 ttk.Button(f, text="Abrir ›" if link else "📋 Copiar chave",
                            command=lambda u=c["url"]: self._abrir(u)).pack(side="right")
         else:
