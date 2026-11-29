@@ -1,9 +1,21 @@
 {
-  "_comentario": "Canais de apoio exibidos na página 💜 Apoiar do programa. Deixe a url vazia para não mostrar o canal. Forks podem trocar pelos próprios links.",
+  "_comentario": "Canais da página 💜 Apoiar. url vazia = canal escondido. Links (https://...) abrem no navegador; outro texto (ex.: chave Pix aleatória) vira botão de copiar. Forks: troque pelos seus.",
   "mensagem": "A Central de Dispositivos é gratuita e de código aberto. Se ela facilita o seu dia, considere apoiar o desenvolvimento.",
   "canais": [
-    {"nome": "GitHub Sponsors", "descricao": "Apoio mensal ou único pelo GitHub.", "url": ""},
-    {"nome": "Ko-fi", "descricao": "Pague um café, uma vez ou todo mês.", "url": ""},
-    {"nome": "Pix", "descricao": "Para quem está no Brasil.", "url": ""}
+    {
+      "nome": "GitHub Sponsors",
+      "descricao": "Apoio mensal ou único pelo GitHub.",
+      "url": ""
+    },
+    {
+      "nome": "Ko-fi",
+      "descricao": "Pague um café, uma vez ou todo mês.",
+      "url": ""
+    },
+    {
+      "nome": "Pix",
+      "descricao": "Para quem está no Brasil: copie a chave e pague no app do seu banco.",
+      "url": ""
+    }
   ]
 }

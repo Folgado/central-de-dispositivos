@@ -29,7 +29,9 @@ class PaginaApoio(tk.Frame):
                 meio.pack(side="left", fill="x", expand=True)
                 texto(meio, c["nome"], 12, True).pack(fill="x")
                 texto(meio, c.get("descricao", ""), 9, cor=COR["cinza"]).pack(fill="x")
-                ttk.Button(f, text="Abrir ›", command=lambda u=c["url"]: self._abrir(u)).pack(side="right")
+                link = c["url"].startswith(("https://", "http://"))
+                ttk.Button(f, text="Abrir ›" if link else "📋 Copiar chave",
+                           command=lambda u=c["url"]: self._abrir(u)).pack(side="right")
         else:
             f = cartao(self)
             texto(f, "Ainda não há canais de apoio configurados nesta cópia.", 11, True).pack(fill="x")
