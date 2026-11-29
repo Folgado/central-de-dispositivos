@@ -9,6 +9,8 @@ from ctypes import wintypes as w
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..idioma import t
+
 AQUI = Path(__file__).resolve().parent
 PS1 = AQUI / "listar_dispositivos.ps1"
 CREATE_NO_WINDOW = 0x08000000
@@ -27,15 +29,20 @@ TECLADO = re.compile(r"keyboard|teclado|huntsman|blackwidow|wooting|apex pro|\ba
 MOUSE = re.compile(r"\bmouse\b|deathadder|basilisk|viper|g502", re.I)
 
 BARRAMENTOS = {
-    "nefarius": ("Barramento de controles virtuais Nefarius ViGEm",
-                 "Usado por DS4Windows, Flydigi Space Station, Parsec, Steam Link e similares para criar controles virtuais. "
-                 "Só desabilite se você não usa nenhum desses programas."),
-    "oculus": ("Barramento de controles virtuais Oculus/Meta",
-               "Usado pelo Meta Quest Link. Desabilitar não afeta controles físicos."),
-    "genitech": ("Controle virtual GeniTech",
-                 "Driver de controle virtual instalado por software de terceiros. Desabilite se não reconhecer o uso."),
-    "synthetic": ("Controle virtual do Windows (Xbox)",
-                  "Recurso do Windows/app Xbox para controle virtual. Normalmente inofensivo."),
+    "nefarius": (t("Nefarius ViGEm virtual controller bus", "Barramento de controles virtuais Nefarius ViGEm"),
+                 t("Used by DS4Windows, Flydigi Space Station, Parsec, Steam Link and similar apps to create virtual "
+                   "controllers. Only disable it if you use none of them.",
+                   "Usado por DS4Windows, Flydigi Space Station, Parsec, Steam Link e similares para criar controles "
+                   "virtuais. Só desabilite se você não usa nenhum desses programas.")),
+    "oculus": (t("Oculus/Meta virtual controller bus", "Barramento de controles virtuais Oculus/Meta"),
+               t("Used by Meta Quest Link. Disabling it doesn't affect physical controllers.",
+                 "Usado pelo Meta Quest Link. Desabilitar não afeta controles físicos.")),
+    "genitech": (t("GeniTech virtual controller", "Controle virtual GeniTech"),
+                 t("Virtual controller driver installed by third-party software. Disable it if you don't recognize it.",
+                   "Driver de controle virtual instalado por software de terceiros. Desabilite se não reconhecer o uso.")),
+    "synthetic": (t("Windows virtual controller (Xbox)", "Controle virtual do Windows (Xbox)"),
+                  t("Windows/Xbox app feature for a virtual controller. Usually harmless.",
+                    "Recurso do Windows/app Xbox para controle virtual. Normalmente inofensivo.")),
 }
 
 
@@ -66,10 +73,10 @@ class Dispositivo:
     @property
     def estado(self) -> str:
         if self.desabilitado:
-            return "Desabilitado"
+            return t("Disabled", "Desabilitado")
         if self.status == "OK":
-            return "Ativo"
-        return f"Com erro (código {self.problema})" if self.problema else self.status
+            return t("Active", "Ativo")
+        return t("Error (code {c})", "Com erro (código {c})", c=self.problema) if self.problema else self.status
 
 
 def _ids(texto: str | None) -> tuple[str, str, str]:
@@ -97,7 +104,7 @@ def ler_brutos() -> list[dict]:
                        capture_output=True, timeout=120, creationflags=CREATE_NO_WINDOW)
     txt = r.stdout.decode("utf-8-sig", errors="replace").strip()
     if not txt:
-        raise RuntimeError("Falha ao listar dispositivos: " + r.stderr.decode(errors="replace")[:300])
+        raise RuntimeError(t("Could not list devices: ", "Falha ao listar dispositivos: ") + r.stderr.decode(errors="replace")[:300])
     data = json.loads(txt)
     return data if isinstance(data, list) else [data]
 
@@ -126,7 +133,8 @@ def montar(brutos: list[dict]) -> list[Dispositivo]:
         # --- barramentos / virtuais por software
         if d.classe == "System" or "synthetic" in low:
             chave = next((k for k in BARRAMENTOS if k in low), None)
-            d.nome, d.sugestao = BARRAMENTOS.get(chave, (d.nome_windows, "Componente de software para controles virtuais."))
+            d.nome, d.sugestao = BARRAMENTOS.get(chave, (d.nome_windows, t("Software component for virtual controllers.",
+                                                                         "Componente de software para controles virtuais.")))
             d.tipo, d.conexao, d.fabricante = "barramento", "Software", ""
             lista.append(d)
             continue
@@ -146,26 +154,31 @@ def montar(brutos: list[dict]) -> list[Dispositivo]:
         fab_vid = pv if pv and pv != "045E" and d.vid == "045E" else (d.vid or pv)
         d.fabricante = FABRICANTES.get(fab_vid, "") or (produto.split()[0] if produto else "")
         if not produto:
-            produto = f"{d.fabricante or 'Fabricante desconhecido'} (ID {d.vid or '?'}:{d.pid or '?'})"
+            produto = f"{d.fabricante or t('Unknown maker', 'Fabricante desconhecido')} (ID {d.vid or '?'}:{d.pid or '?'})"
 
-        modo = "XInput / modo Xbox" if d.xinput else "DirectInput / HID"
+        modo = t("XInput / Xbox mode", "XInput / modo Xbox") if d.xinput else "DirectInput / HID"
         if TECLADO.search(produto):
             d.tipo = "teclado-controle"
-            d.nome = f"Teclado {produto} — emulando controle ({modo})"
-            d.sugestao = ("Teclado se passando por controle. Ocupa uma posição de jogador e pode 'roubar' o Jogador 1. "
-                          "Desabilite se você joga com um controle de verdade.")
+            d.nome = t("Keyboard {p} — emulating a controller ({m})", "Teclado {p} — emulando controle ({m})", p=produto, m=modo)
+            d.sugestao = t("Keyboard pretending to be a controller. It takes a player slot and can 'steal' Player 1. "
+                           "Disable it if you play with a real controller.",
+                           "Teclado se passando por controle. Ocupa uma posição de jogador e pode 'roubar' o Jogador 1. "
+                           "Desabilite se você joga com um controle de verdade.")
         elif MOUSE.search(produto):
             d.tipo = "mouse-controle"
-            d.nome = f"Mouse {produto} — emulando controle ({modo})"
-            d.sugestao = "Mouse se passando por controle. Desabilite se não usa esse recurso."
+            d.nome = t("Mouse {p} — emulating a controller ({m})", "Mouse {p} — emulando controle ({m})", p=produto, m=modo)
+            d.sugestao = t("Mouse pretending to be a controller. Disable it if you don't use this feature.",
+                           "Mouse se passando por controle. Desabilite se não usa esse recurso.")
         elif d.vid == "045E" and d.pid == "028E" and not pv:
             d.tipo = "virtual"
-            d.nome = "Controle Xbox 360 virtual (criado por software)"
-            d.sugestao = "Controle simulado por um programa (ex.: DS4Windows, Space Station). Mantenha se for o seu mapeador."
+            d.nome = t("Virtual Xbox 360 controller (created by software)", "Controle Xbox 360 virtual (criado por software)")
+            d.sugestao = t("Controller simulated by a program (e.g. DS4Windows, Space Station). Keep it if it's your mapper.",
+                           "Controle simulado por um programa (ex.: DS4Windows, Space Station). Mantenha se for o seu mapeador.")
         else:
             d.tipo = "controle"
             d.nome = f"{produto}" + (" (Bluetooth)" if bt else "") + f" — {modo}"
-            d.sugestao = "Controle físico." + ("" if d.xinput else " Jogos modernos geralmente preferem o modo XInput.")
+            d.sugestao = t("Physical controller.", "Controle físico.") + ("" if d.xinput else t(
+                " Modern games usually prefer XInput mode.", " Jogos modernos geralmente preferem o modo XInput."))
         lista.append(d)
 
     # agrupa os filhos HID (IG_) no controle XInput correspondente
@@ -175,15 +188,16 @@ def montar(brutos: list[dict]) -> list[Dispositivo]:
         nome_pai = _bom_nome(b.get("ParentBusDesc"), b.get("ParentName")).lower()
         for d in xin:
             if (h.vid, h.pid) == (d.vid, d.pid) or (nome_pai and (nome_pai in d.nome.lower() or
-                                                                 any(t in d.nome.lower() for t in nome_pai.split()[:1]))):
+                                                                 any(p in d.nome.lower() for p in nome_pai.split()[:1]))):
                 alvo = d
                 break
         if alvo:
             alvo.filhos.append(h.instance_id)
             alvo.detalhes.setdefault("hid_ids", []).append(f"{h.vid}:{h.pid}")
         else:
-            h.nome, h.tipo, h.conexao, h.xinput = f"Controle XInput (lado HID) {h.vid}:{h.pid}", "controle", "USB", False
-            h.sugestao = "Parte HID de um controle XInput."
+            h.nome, h.tipo, h.conexao, h.xinput = (t("XInput controller (HID side) {v}:{p}", "Controle XInput (lado HID) {v}:{p}",
+                                                      v=h.vid, p=h.pid), "controle", "USB", False)
+            h.sugestao = t("HID part of an XInput controller.", "Parte HID de um controle XInput.")
             lista.append(h)
     return lista
 

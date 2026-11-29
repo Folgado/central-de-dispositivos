@@ -21,6 +21,8 @@ import threading
 import time
 from ctypes import wintypes as w
 
+from ..idioma import t
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -39,7 +41,7 @@ DEVICE_NOTIFY_WINDOW_HANDLE = 0
 MSG_DESLIGAR, MSG_RELIGAR, MSG_ACORDADO = WM_APP + 1, WM_APP + 2, WM_APP + 3
 
 DESLIGADA, LIGADA, ESCURECIDA = 0, 1, 2
-NOME_ESTADO = {DESLIGADA: "desligados", LIGADA: "ligados", ESCURECIDA: "escurecidos", None: "?"}
+NOME_ESTADO = {DESLIGADA: t("off", "desligados"), LIGADA: t("on", "ligados"), ESCURECIDA: t("dimmed", "escurecidos"), None: "?"}
 
 
 class GUID(ctypes.Structure):

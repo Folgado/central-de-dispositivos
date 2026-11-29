@@ -15,9 +15,11 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from .dados import ANTIGOS, ler_json, salvar_json
+from .idioma import t
 
 EFEITOS = ("som", "monitores")
-DIAS_CURTOS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+DIAS_CURTOS = [t("Mon", "Seg"), t("Tue", "Ter"), t("Wed", "Qua"), t("Thu", "Qui"), t("Fri", "Sex"), t("Sat", "Sáb"),
+               t("Sun", "Dom")]
 
 
 def hm(texto: str) -> time:
@@ -38,7 +40,7 @@ def efeito_monitores(**kw) -> dict:
 
 
 def nova_rotina(**kw) -> dict:
-    r = {"id": uuid.uuid4().hex[:8], "nome": "Noite", "ligada": True, "inicio": "23:00", "fim": "07:00",
+    r = {"id": uuid.uuid4().hex[:8], "nome": t("Night", "Noite"), "ligada": True, "inicio": "23:00", "fim": "07:00",
          "dias": [0, 1, 2, 3, 4, 5, 6], "data": None, "aviso_min": 1,
          "som": efeito_som(), "monitores": efeito_monitores()}
     r.update(kw)
@@ -47,25 +49,26 @@ def nova_rotina(**kw) -> dict:
 
 def texto_dias(r: dict) -> str:
     if r.get("data"):
-        return "Só em " + date.fromisoformat(r["data"]).strftime("%d/%m/%Y")
+        return t("Only on {d}", "Só em {d}", d=date.fromisoformat(r["data"]).strftime(t("%m/%d/%Y", "%d/%m/%Y")))
     dias = sorted(set(r.get("dias") or []))
     if dias == list(range(7)):
-        return "Todos os dias"
+        return t("Every day", "Todos os dias")
     if dias == [0, 1, 2, 3, 4]:
-        return "Dias úteis"
+        return t("Weekdays", "Dias úteis")
     if dias == [5, 6]:
-        return "Fim de semana"
-    return ", ".join(DIAS_CURTOS[d] for d in dias) if dias else "Nenhum dia"
+        return t("Weekends", "Fim de semana")
+    return ", ".join(DIAS_CURTOS[d] for d in dias) if dias else t("No days", "Nenhum dia")
 
 
 def texto_efeitos(r: dict) -> str:
     partes = []
     s, m = r.get("som") or {}, r.get("monitores") or {}
     if s.get("ativo"):
-        partes.append("🔇 som no mudo" if s.get("modo", "mudo") == "mudo" else f"🔉 som em {int(s.get('volume', 15))}%")
+        partes.append(t("🔇 sound muted", "🔇 som no mudo") if s.get("modo", "mudo") == "mudo"
+                      else t("🔉 sound at {v}%", "🔉 som em {v}%", v=int(s.get("volume", 15))))
     if m.get("ativo"):
-        partes.append("🌙 monitores desligados")
-    return " + ".join(partes) if partes else "nenhum efeito escolhido"
+        partes.append(t("🌙 monitors off", "🌙 monitores desligados"))
+    return " + ".join(partes) if partes else t("no effect chosen", "nenhum efeito escolhido")
 
 
 class Rotinas:
@@ -211,7 +214,7 @@ class Rotinas:
         self.salvar()
 
     def marcar_ativa(self, ef: str, r: dict | None, noite: date | None, fim: datetime, **extra) -> None:
-        self.d["ativa"][ef] = {"rotina": r["id"] if r else None, "nome": r["nome"] if r else "Agora",
+        self.d["ativa"][ef] = {"rotina": r["id"] if r else None, "nome": r["nome"] if r else t("Now", "Agora"),
                                "noite": noite.isoformat() if noite else None, "fim": fim.isoformat(timespec="seconds"),
                                **extra}
         self.salvar()
@@ -246,30 +249,33 @@ class Rotinas:
     @staticmethod
     def quando(dt: datetime, agora: datetime) -> str:
         dias = (dt.date() - agora.date()).days
-        dia = {0: "hoje", 1: "amanhã", -1: "ontem"}.get(dias) or f"{DIAS_CURTOS[dt.weekday()].lower()} {dt:%d/%m}"
-        return f"{dia} às {dt:%H:%M}"
+        dia = ({0: t("today", "hoje"), 1: t("tomorrow", "amanhã"), -1: t("yesterday", "ontem")}.get(dias)
+               or f"{DIAS_CURTOS[dt.weekday()].lower()} {dt.strftime(t('%m/%d', '%d/%m'))}")
+        return t("{day} at {time}", "{day} às {time}", day=dia, time=f"{dt:%H:%M}")
 
     def descricao(self, agora: datetime) -> str:
         ativas = [(ef, a) for ef, a in self.d["ativa"].items() if a]
         if ativas:
-            partes = [f"{'🔇 som' if ef == 'som' else '🌙 monitores'} até {datetime.fromisoformat(a['fim']):%H:%M}"
-                      for ef, a in ativas]
-            return f"{ativas[0][1].get('nome', 'Rotina')} ATIVA — " + ", ".join(partes)
+            partes = [t("{what} until {time}", "{what} até {time}",
+                        what=t("🔇 sound", "🔇 som") if ef == "som" else t("🌙 monitors", "🌙 monitores"),
+                        time=f"{datetime.fromisoformat(a['fim']):%H:%M}") for ef, a in ativas]
+            return t("{name} ACTIVE — ", "{name} ATIVA — ", name=ativas[0][1].get("nome") or t("Now", "Agora")) + ", ".join(partes)
         if not any(r.get("ligada") for r in self.lista):
-            return "Nenhuma rotina ligada"
+            return t("No routine turned on", "Nenhuma rotina ligada")
         prox = self.proximas(agora)
         if not prox:
-            return "Nenhuma rotina nos próximos dias"
+            return t("No routine in the next days", "Nenhuma rotina nos próximos dias")
         ini, r, noite, fim = prox[0]
-        extra = " (adiada)" if self.chave(r, noite) in self.d["adiamentos"] else ""
-        return f"Próxima: {r['nome']} — {self.quando(ini, agora)}{extra} até {self.quando(fim, agora)}"
+        extra = t(" (postponed)", " (adiada)") if self.chave(r, noite) in self.d["adiamentos"] else ""
+        return t("Next: {name} — {start}{extra} until {end}", "Próxima: {name} — {start}{extra} até {end}",
+                 name=r["nome"], start=self.quando(ini, agora), extra=extra, end=self.quando(fim, agora))
 
     def proxima_da_rotina(self, r: dict, agora: datetime) -> str:
         for ini, x, noite, fim in self.proximas(agora):
             if x["id"] == r["id"]:
-                extra = " (adiada)" if self.chave(x, noite) in self.d["adiamentos"] else ""
-                return f"próxima: {self.quando(ini, agora)}{extra}"
-        return "sem próxima" if r.get("ligada") else "desligada"
+                extra = t(" (postponed)", " (adiada)") if self.chave(x, noite) in self.d["adiamentos"] else ""
+                return t("next: {when}{extra}", "próxima: {when}{extra}", when=self.quando(ini, agora), extra=extra)
+        return t("no upcoming run", "sem próxima") if r.get("ligada") else t("turned off", "desligada")
 
     # ------------------------------------------------------------ importação dos programas antigos
     def importar_antigos(self) -> int:

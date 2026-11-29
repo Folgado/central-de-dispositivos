@@ -37,6 +37,3 @@ A lógica das rotinas (`central/rotinas.py`) não tem interface e pode ser testa
 1. Abra uma *issue* descrevendo o problema ou a ideia (diga o seu Windows e o aparelho, se for o caso).
 2. Faça um *fork*, crie um branch e mande o *pull request* com uma descrição do que mudou e como testou.
 
-## Forks e apoio
-
-Os canais da página 💜 Apoiar vêm de `apoio.json`. Se você distribuir um fork, troque pelos seus links (ou deixe as `url` vazias).

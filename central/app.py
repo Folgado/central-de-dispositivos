@@ -1,4 +1,4 @@
-"""Janela principal da Central de Dispositivos: navegação, bandeja, atualização e execução das rotinas."""
+"""Main window: navigation, tray icon, updates and running the routines."""
 from __future__ import annotations
 
 import queue
@@ -9,14 +9,15 @@ import tkinter as tk
 from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 
-from . import CONGELADO, DADOS, EMPACOTADO, NOME, VERSAO
+from . import CONGELADO, DADOS, VERSAO
 
-ATUALIZA_PELO_GIT = not (CONGELADO or EMPACOTADO)   # a versão da Store se atualiza pela própria Store
+ATUALIZA_PELO_GIT = not CONGELADO   # a frozen .exe can't update itself with git
 from . import atualizador as U
 from . import bandeja as B
 from . import icone as I
 from . import rotinas as R
 from . import sistema as SIS
+from .idioma import NOME, t
 from .dados import Config, existem_antigos, ler_json, ANTIGOS, salvar_json
 from .monitores import energia as M
 from .som import audio_core as C
@@ -24,7 +25,8 @@ from .tema import COR, EMOJI, FONTE, JanelaAviso, aplicar_estilo
 
 INTERVALO_OFF_S = 4        # depois de desligar, espera um pouco antes de checar se religaram
 INTENCIONAL_S = 3          # alguém usando o PC de propósito (não só um esbarrão no mouse)
-DURACOES = [("15 minutos", 15), ("30 minutos", 30), ("1 hora", 60), ("2 horas", 120), ("4 horas", 240), ("8 horas", 480)]
+DURACOES = [(t("15 minutes", "15 minutos"), 15), (t("30 minutes", "30 minutos"), 30), (t("1 hour", "1 hora"), 60),
+            (t("2 hours", "2 horas"), 120), (t("4 hours", "4 horas"), 240), (t("8 hours", "8 horas"), 480)]
 
 
 def rotulo_audio(d) -> str:
@@ -65,10 +67,10 @@ class App(tk.Tk):
         self.iniciado_em = time.monotonic()
         self.bandeja = None
         self._msg_import = getattr(self, "_msg_import", None)
-        self.var_duracao = tk.StringVar(value=next((t for t, m in DURACOES if m == self.cfg.get("manual_min", 60)), "1 hora"))
+        self.var_duracao = tk.StringVar(value=next((r for r, m in DURACOES if m == self.cfg.get("manual_min", 60)), DURACOES[2][0]))
 
         self._montar_ui()
-        self.bandeja = B.Bandeja(NOME, f"Abrir {NOME}", str(self.icone), "CentralDispositivosBandeja")
+        self.bandeja = B.Bandeja(NOME, t("Open {n}", "Abrir {n}", n=NOME), str(self.icone), "CentralDispositivosBandeja")
         if not self.bandeja.iniciar():
             self.bandeja = None
         self._avisou_bandeja = False
@@ -89,7 +91,7 @@ class App(tk.Tk):
         topo = tk.Frame(lateral, bg=COR["lateral"], padx=16, pady=18)
         topo.pack(fill="x")
         tk.Label(topo, text="🎛", font=(EMOJI, 22), bg=COR["lateral"], fg="white").pack(side="left")
-        tk.Label(topo, text="Central de\nDispositivos", font=(FONTE, 12, "bold"), bg=COR["lateral"], fg="white",
+        tk.Label(topo, text=t("Device\nHub", "Central de\nDispositivos"), font=(FONTE, 12, "bold"), bg=COR["lateral"], fg="white",
                  justify="left").pack(side="left", padx=(8, 0))
 
         self.paginas: dict[str, tk.Frame] = {}
@@ -99,7 +101,7 @@ class App(tk.Tk):
         self.faixa_upd = tk.Frame(conteudo, bg="#fff4d6", padx=16, pady=6)
         self.lbl_upd = tk.Label(self.faixa_upd, bg="#fff4d6", fg="#6b4e00", font=(FONTE, 10, "bold"))
         self.lbl_upd.pack(side="left")
-        ttk.Button(self.faixa_upd, text="Atualizar agora", command=self.atualizar_programa).pack(side="left", padx=10)
+        ttk.Button(self.faixa_upd, text=t("Update now", "Atualizar agora"), command=self.atualizar_programa).pack(side="left", padx=10)
         self.area = tk.Frame(conteudo, bg=COR["fundo"], padx=22, pady=16)
         self.area.pack(fill="both", expand=True)
         base = tk.Frame(conteudo, bg=COR["fundo"], padx=22, pady=4)
@@ -107,10 +109,13 @@ class App(tk.Tk):
         self.status = tk.Label(base, text="", bg=COR["fundo"], fg=COR["cinza"], anchor="w")
         self.status.pack(side="left", fill="x", expand=True)
 
-        itens = [("inicio", "🏠", "Início", inicio.PaginaInicio), ("controles", "🎮", "Controles", controles.PaginaControles),
-                 ("som", "🔊", "Som", som.PaginaSom), ("monitores", "🖥", "Monitores", monitores.PaginaMonitores),
-                 ("rotinas", "⏰", "Rotinas", rotinas.PaginaRotinas), ("config", "⚙", "Configurações", config.PaginaConfig),
-                 ("apoio", "💜", "Apoiar o projeto", apoio.PaginaApoio)]
+        itens = [("inicio", "🏠", t("Home", "Início"), inicio.PaginaInicio),
+                 ("controles", "🎮", t("Controllers", "Controles"), controles.PaginaControles),
+                 ("som", "🔊", t("Sound", "Som"), som.PaginaSom),
+                 ("monitores", "🖥", t("Monitors", "Monitores"), monitores.PaginaMonitores),
+                 ("rotinas", "⏰", t("Routines", "Rotinas"), rotinas.PaginaRotinas),
+                 ("config", "⚙", t("Settings", "Configurações"), config.PaginaConfig),
+                 ("apoio", "💜", t("Support the project", "Apoiar o projeto"), apoio.PaginaApoio)]
         for chave, ic, nome, classe in itens:
             lb = tk.Label(lateral, text=f"  {ic}   {nome}", font=(FONTE, 11), bg=COR["lateral"], fg=COR["lateral_txt"],
                           anchor="w", padx=12, pady=10, cursor="hand2")
@@ -124,11 +129,11 @@ class App(tk.Tk):
 
         rod = tk.Frame(lateral, bg=COR["lateral"], padx=16, pady=14)
         rod.pack(side="bottom", fill="x")
-        versao = f"versão {VERSAO}" + (f" • {U.versao_local()}" if ATUALIZA_PELO_GIT else "")
+        versao = t("version {v}", "versão {v}", v=VERSAO) + (f" • {U.versao_local()}" if ATUALIZA_PELO_GIT else "")
         self.lbl_versao = tk.Label(rod, text=versao, font=(FONTE, 8), bg=COR["lateral"], fg=COR["lateral_txt"], anchor="w")
         self.lbl_versao.pack(fill="x")
         if ATUALIZA_PELO_GIT:
-            b = tk.Label(rod, text="⟳  Atualizar programa", font=(FONTE, 10, "bold"), bg=COR["lateral_ativo"], fg="white",
+            b = tk.Label(rod, text=t("⟳  Update program", "⟳  Atualizar programa"), font=(FONTE, 10, "bold"), bg=COR["lateral_ativo"], fg="white",
                          padx=10, pady=6, cursor="hand2")
             b.pack(fill="x", pady=(6, 0))
             b.bind("<Button-1>", lambda e: self.verificar_atualizacao(silencioso=False))
@@ -171,7 +176,8 @@ class App(tk.Tk):
             salvar_json(DADOS / "controles" / "estado.json", controles)
         self.cfg["importado"] = True
         self.cfg.salvar()
-        self._msg_import = f"Importado dos programas antigos: {n} rotina(s)" + (" e escolhas de som por aplicativo." if regras else ".")
+        self._msg_import = (t("Imported from the old programs: {n} routine(s)", "Importado dos programas antigos: {n} rotina(s)", n=n)
+                            + (t(" and per-app sound choices.", " e escolhas de som por aplicativo.") if regras else "."))
 
     # ------------------------------------------------------------ som (efeito das rotinas)
     def _aplicar_som(self, dev_id, original, modo, volume):
@@ -195,7 +201,8 @@ class App(tk.Tk):
                 pass
         self.rot.marcar_ativa("som", r, noite, fim, originais=originais, modo=som.get("modo", "mudo"),
                               volume=som.get("volume", 15))
-        self.status_msg(f"{(r or {}).get('nome', 'Agora')}: {len(originais)} saída(s) de som silenciadas até {fim:%H:%M}.")
+        self.status_msg(t("{name}: {n} sound output(s) silenced until {time}.", "{name}: {n} saída(s) de som silenciadas até {time}.",
+                          name=(r or {}).get("nome") or t("Now", "Agora"), n=len(originais), time=f"{fim:%H:%M}"))
         self.atualizar_paginas()
 
     def encerrar_som(self, pular: bool):
@@ -209,9 +216,10 @@ class App(tk.Tk):
                 voltaram += 1
             except OSError:
                 pass
-        self.status_msg(f"Som de volta: {voltaram} saída(s) voltaram ao volume original.")
+        volta = t("{n} output(s) back to their original volume.", "{n} saída(s) voltaram ao volume original.", n=voltaram)
+        self.status_msg(t("Sound is back: ", "Som de volta: ") + volta)
         if self.bandeja and voltaram:
-            self.bandeja.aviso("🔔 Som de volta", f"{voltaram} saída(s) voltaram ao volume original.")
+            self.bandeja.aviso(t("🔔 Sound is back", "🔔 Som de volta"), volta)
         self.atualizar_paginas()
 
     def _som_novos_aparelhos(self):
@@ -236,7 +244,8 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ monitores (efeito das rotinas)
     def desligar_monitores_uma_vez(self):
-        self.status_msg("Desligando os monitores… (mexa no mouse para religar)")
+        self.status_msg(t("Turning the monitors off… (move the mouse to turn them back on)",
+                          "Desligando os monitores… (mexa no mouse para religar)"))
         self.after(1200, self.ctrl.desligar)   # tempo para soltar o mouse sem religar na hora
 
     def desligar_monitores_por(self):
@@ -246,7 +255,8 @@ class App(tk.Tk):
         regras = dict((r or {}).get("monitores") or R.efeito_monitores())
         self.rot.marcar_ativa("monitores", r, noite, fim, regras=regras)
         self.ctrl.manter_pc_acordado(bool(self.cfg.get("manter_pc_acordado", True)))
-        self.status_msg(f"{(r or {}).get('nome', 'Agora')}: monitores desligados até {fim:%H:%M}.")
+        self.status_msg(t("{name}: monitors off until {time}.", "{name}: monitores desligados até {time}.",
+                          name=(r or {}).get("nome") or t("Now", "Agora"), time=f"{fim:%H:%M}"))
         self._desligar_tela(atraso_ms)
         self.atualizar_paginas()
 
@@ -269,7 +279,8 @@ class App(tk.Tk):
         religar = religar and (ativa.get("regras") or {}).get("religar_no_fim", True)
         if religar and self.ctrl.estado != M.LIGADA:
             self.ctrl.religar()
-        self.status_msg(f"{ativa.get('nome', 'Rotina')}: monitores liberados" + (" e religados." if religar else "."))
+        self.status_msg(t("{name}: monitors released", "{name}: monitores liberados", name=ativa.get("nome") or "")
+                        + (t(" and turned back on.", " e religados.") if religar else "."))
         self.atualizar_paginas()
 
     def _vigiar_monitores(self):
@@ -312,18 +323,19 @@ class App(tk.Tk):
         if not (top and top.winfo_exists()):
             cor = COR["noite"]
             top = self._religados = tk.Toplevel(self)
-            top.title(f"{NOME} — monitores religados")
+            top.title(t("{n} — monitors turned back on", "{n} — monitores religados", n=NOME))
             top.configure(bg=cor, padx=26, pady=20)
             top.resizable(False, False)
             top.attributes("-topmost", True)
             fim = datetime.fromisoformat(ativa["fim"])
-            tk.Label(top, text=f"🌙  {ativa.get('nome', 'Rotina')} ativa até {fim:%H:%M}", font=(FONTE, 17, "bold"),
+            tk.Label(top, text=t("🌙  {name} active until {time}", "🌙  {name} ativa até {time}", name=ativa.get("nome") or "",
+                                 time=f"{fim:%H:%M}"), font=(FONTE, 17, "bold"),
                      bg=cor, fg="white").pack(anchor="w")
             top.lbl = tk.Label(top, text="", font=(FONTE, 12, "bold"), bg=cor, fg=COR["amarelo"], justify="left")
             top.lbl.pack(anchor="w", pady=(6, 14))
             bts = tk.Frame(top, bg=cor)
             bts.pack(fill="x")
-            ops = [("🌙  Desligar agora", lambda: (self._fechar_religados(), self._desligar_tela(800)))]
+            ops = [(t("🌙  Turn off now", "🌙  Desligar agora"), lambda: (self._fechar_religados(), self._desligar_tela(800)))]
             r = self.rot.rotina(ativa.get("rotina"))
             if r and ativa.get("noite"):
                 noite = datetime.fromisoformat(ativa["noite"]).date()
@@ -331,20 +343,23 @@ class App(tk.Tk):
                 def pausar():
                     self.encerrar_monitores(pular=False, religar=False)
                     novo = self.rot.adiar(r, noite, 30)
-                    self.status_msg(f"Pausado: os monitores desligam de novo às {novo:%H:%M}.")
+                    self.status_msg(t("Paused: the monitors turn off again at {time}.", "Pausado: os monitores desligam de novo às {time}.",
+                                     time=f"{novo:%H:%M}"))
                     self.atualizar_paginas()
-                ops.append(("⏸  Pausar 30 min", pausar))
-            ops.append(("☀  Encerrar por hoje", lambda: self.encerrar_monitores(pular=True)))
-            for t, cmd in ops:
-                tk.Button(bts, text=t, command=cmd, font=(FONTE, 11, "bold"), bg="white", fg=cor, relief="flat",
+                ops.append((t("⏸  Pause 30 min", "⏸  Pausar 30 min"), pausar))
+            ops.append((t("☀  Stop for today", "☀  Encerrar por hoje"), lambda: self.encerrar_monitores(pular=True)))
+            for rotulo, cmd in ops:
+                tk.Button(bts, text=rotulo, command=cmd, font=(FONTE, 11, "bold"), bg="white", fg=cor, relief="flat",
                           padx=14, pady=8, cursor="hand2").pack(side="left", padx=(0, 10))
             top.protocol("WM_DELETE_WINDOW", lambda: None)   # some sozinha ao desligar de novo
             top.update_idletasks()
             top.geometry(f"+{(top.winfo_screenwidth() - top.winfo_width()) // 2}+{(top.winfo_screenheight() - top.winfo_height()) // 3}")
         falta = max(0, int(falta_s + 0.99))
         quando = f"{falta // 60}:{falta % 60:02d}" if falta >= 60 else f"{falta} s"
-        txt = (f"Você está usando o PC: os monitores desligam {quando} depois que você parar." if respeitar
-               else f"Os monitores desligam de novo em {quando} se ninguém mexer.")
+        txt = (t("You're using the PC: the monitors turn off {w} after you stop.",
+                 "Você está usando o PC: os monitores desligam {w} depois que você parar.", w=quando) if respeitar
+               else t("The monitors turn off again in {w} if nobody moves.",
+                      "Os monitores desligam de novo em {w} se ninguém mexer.", w=quando))
         if top.lbl.cget("text") != txt:
             top.lbl.configure(text=txt)
 
@@ -364,8 +379,10 @@ class App(tk.Tk):
                 if (self.rot.ativa(ef) or {}).get("rotina") == r["id"]:
                     (self.encerrar_som if ef == "som" else self.encerrar_monitores)(pular=False)
             novo = self.rot.adiar(r, noite, m)
-            self.status_msg(f"“{r['nome']}” de hoje cancelada (adiar passaria do fim)." if novo >= fim
-                            else f"“{r['nome']}” adiada para {novo:%H:%M}.")
+            self.status_msg(t("Today's “{name}” cancelled (postponing would pass its end).",
+                              "“{name}” de hoje cancelada (adiar passaria do fim).", name=r["nome"]) if novo >= fim
+                            else t("“{name}” postponed to {time}.", "“{name}” adiada para {time}.", name=r["nome"],
+                                   time=f"{novo:%H:%M}"))
             self.atualizar_paginas()
 
         def desativar():
@@ -376,16 +393,21 @@ class App(tk.Tk):
                     ativou = True
             if not ativou:
                 self.rot.pular(r, noite)
-            self.status_msg(f"“{r['nome']}” desativada por hoje.")
+            self.status_msg(t("“{name}” turned off for today.", "“{name}” desativada por hoje.", name=r["nome"]))
             self.atualizar_paginas()
 
         self._aviso = JanelaAviso(
-            self, f"⏰  {r['nome']} em {minutos} minuto{'s' if minutos > 1 else ''}",
-            f"Às {ini:%H:%M}: {R.texto_efeitos(r)}, até {fim:%H:%M}. O PC continua ligado e tudo segue rodando.",
-            ini, [("⏰  Adiar 15 min", lambda: adiar(15)), ("⏰  Adiar 1 hora", lambda: adiar(60)),
-                  ("🚫  Desativar hoje", desativar), ("OK", None)], icone_janela=str(self.icone))
+            self, t("⏰  {name} in {m} minute(s)", "⏰  {name} em {m} minuto(s)", name=r["nome"], m=minutos),
+            t("At {start}: {effects}, until {end}. The PC stays on and everything keeps running.",
+              "Às {start}: {effects}, até {end}. O PC continua ligado e tudo segue rodando.",
+              start=f"{ini:%H:%M}", effects=R.texto_efeitos(r), end=f"{fim:%H:%M}"),
+            ini, [(t("⏰  Postpone 15 min", "⏰  Adiar 15 min"), lambda: adiar(15)),
+                  (t("⏰  Postpone 1 hour", "⏰  Adiar 1 hora"), lambda: adiar(60)),
+                  (t("🚫  Skip today", "🚫  Desativar hoje"), desativar), ("OK", None)], icone_janela=str(self.icone))
         if self.bandeja:
-            self.bandeja.aviso(f"⏰ {r['nome']} em {minutos} min", f"{R.texto_efeitos(r)} às {ini:%H:%M}.")
+            self.bandeja.aviso(t("⏰ {name} in {m} min", "⏰ {name} em {m} min", name=r["nome"], m=minutos),
+                               t("{effects} at {start}.", "{effects} às {start}.", effects=R.texto_efeitos(r),
+                                 start=f"{ini:%H:%M}"))
 
     def _passo_rotinas(self):
         for acao in self.rot.passo(datetime.now()):
@@ -427,7 +449,7 @@ class App(tk.Tk):
                 self.atualizar_paginas()
             self._loop_bandeja()
         except Exception as ex:   # o laço nunca pode morrer
-            self.status_msg(f"Erro: {ex}")
+            self.status_msg(t("Error: {e}", "Erro: {e}", e=ex))
         self.after(300, self._loop_rapido)
 
     def _loop_segundo(self):
@@ -443,7 +465,7 @@ class App(tk.Tk):
                 self.status_msg(self._msg_import)
                 self._msg_import = None
         except Exception as ex:
-            self.status_msg(f"Erro: {ex}")
+            self.status_msg(t("Error: {e}", "Erro: {e}", e=ex))
         self.after(1000, self._loop_segundo)
 
     def atualizar_paginas(self):
@@ -459,7 +481,7 @@ class App(tk.Tk):
     def _atualizar_bandeja(self):
         if not self.bandeja:
             return
-        itens = [("Saída de som padrão", None, False)]
+        itens = [(t("Default sound output", "Saída de som padrão"), None, False)]
         try:
             saidas = self.audio.listar(C.SAIDA, C.ATIVO)
         except OSError:
@@ -467,13 +489,15 @@ class App(tk.Tk):
         for d in saidas:
             itens.append((f"   {d.icone} {rotulo_audio(d)}", f"saida:{d.id}", d.padrao))
         itens.append(None)
-        itens.append(("🔔 Devolver o som agora", "som_off", False) if self.rot.ativa("som")
-                     else (f"🔇 Silenciar por {self.var_duracao.get()}", "som_on", False))
-        itens.append(("☀ Religar os monitores", "mon_off", False) if self.rot.ativa("monitores")
-                     else ("🌙 Desligar os monitores agora", "mon_uma", False))
+        itens.append((t("🔔 Bring the sound back now", "🔔 Devolver o som agora"), "som_off", False) if self.rot.ativa("som")
+                     else (t("🔇 Silence for {d}", "🔇 Silenciar por {d}", d=self.var_duracao.get()), "som_on", False))
+        itens.append((t("☀ Turn the monitors back on", "☀ Religar os monitores"), "mon_off", False)
+                     if self.rot.ativa("monitores") else (t("🌙 Turn the monitors off now", "🌙 Desligar os monitores agora"),
+                                                          "mon_uma", False))
         self.bandeja.itens = itens
         padrao = next((rotulo_audio(d) for d in saidas if d.padrao), "—")
-        self.bandeja.atualizar_dica(f"{NOME}\nSom: {padrao}\n{self.rot.descricao(datetime.now())}"[:127])
+        rotulo_som = t("Sound", "Som")
+        self.bandeja.atualizar_dica(f"{NOME}\n{rotulo_som}: {padrao}\n{self.rot.descricao(datetime.now())}"[:127])
 
     def _loop_bandeja(self):
         if self.bandeja:
@@ -505,7 +529,9 @@ class App(tk.Tk):
         self.withdraw()
         if not self._avisou_bandeja:
             self._avisou_bandeja = True
-            self.bandeja.aviso(f"{NOME} continua aberto", "Clique no ícone para abrir. Botão direito: atalhos ou Sair.")
+            self.bandeja.aviso(t("{n} is still running", "{n} continua aberto", n=NOME),
+                               t("Click the icon to open it. Right-click: shortcuts or Exit.",
+                                 "Clique no ícone para abrir. Botão direito: atalhos ou Sair."))
 
     def mostrar(self):
         self.deiconify()
@@ -531,7 +557,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------ atualização do programa
     def verificar_atualizacao(self, silencioso: bool):
         if not silencioso:
-            self.status_msg("Consultando o repositório…")
+            self.status_msg(t("Checking the repository…", "Consultando o repositório…"))
 
         def tarefa():
             s = U.verificar()
@@ -539,9 +565,10 @@ class App(tk.Tk):
         threading.Thread(target=tarefa, daemon=True).start()
 
     def _situacao(self, s, silencioso: bool):
-        self.lbl_versao.configure(text=f"versão {VERSAO} • {s.versao}")
+        self.lbl_versao.configure(text=t("version {v}", "versão {v}", v=VERSAO) + f" • {s.versao}")
         if s.atras > 0:
-            self.lbl_upd.configure(text=f"Nova versão disponível: {s.remota} ({s.atras} mudança(s)).")
+            self.lbl_upd.configure(text=t("New version available: {v} ({n} change(s)).", "Nova versão disponível: {v} ({n} mudança(s)).",
+                                           v=s.remota, n=s.atras))
             self.faixa_upd.pack(fill="x", before=self.area)
         else:
             self.faixa_upd.pack_forget()
@@ -549,16 +576,19 @@ class App(tk.Tk):
             return
         self.status_msg("")
         if s.erro or not s.disponivel:
-            messagebox.showwarning("Atualizar", s.erro or "Atualização indisponível nesta cópia.")
+            messagebox.showwarning(t("Update", "Atualizar"), s.erro or t("Updates are unavailable for this copy.",
+                                                                        "Atualização indisponível nesta cópia."))
         elif s.atras == 0:
-            messagebox.showinfo("Atualizar", f"Você já está na versão mais recente ({s.versao}).")
+            messagebox.showinfo(t("Update", "Atualizar"), t("You already have the latest version ({v}).",
+                                                            "Você já está na versão mais recente ({v}).", v=s.versao))
         else:
             self.atualizar_programa()
 
     def atualizar_programa(self):
-        if not messagebox.askyesno("Atualizar", "Baixar a versão nova e reiniciar o programa?"):
+        if not messagebox.askyesno(t("Update", "Atualizar"), t("Download the new version and restart the program?",
+                                                               "Baixar a versão nova e reiniciar o programa?")):
             return
-        self.status_msg("Baixando atualização…")
+        self.status_msg(t("Downloading the update…", "Baixando atualização…"))
 
         def tarefa():
             ok, msg = U.atualizar()
@@ -568,9 +598,17 @@ class App(tk.Tk):
     def _fim_atualizacao(self, ok: bool, msg: str):
         self.status_msg(msg)
         if not ok:
-            messagebox.showwarning("Atualizar", msg)
+            messagebox.showwarning(t("Update", "Atualizar"), msg)
             return
-        messagebox.showinfo("Atualizar", msg + "\n\nO programa vai reiniciar agora.")
+        messagebox.showinfo(t("Update", "Atualizar"), msg + t("\n\nThe program will restart now.", "\n\nO programa vai reiniciar agora."))
+        self.reiniciar()
+
+    def reiniciar(self):
+        """Restarts the program (after an update or a language change), restoring sound and monitors first."""
+        if self.rot.ativa("som"):
+            self.encerrar_som(pular=False)
+        if self.rot.ativa("monitores"):
+            self.encerrar_monitores(pular=False)
         if self.bandeja:
             self.bandeja.remover()
         U.reiniciar([a for a in sys.argv[1:] if a not in ("--minimizado", "--ignorar-instancia")] + ["--ignorar-instancia"])
@@ -586,7 +624,7 @@ def main() -> int:
     if not SIS.instancia_unica():
         return 0
     app = App()
-    if "--minimizado" in sys.argv or SIS.iniciado_no_logon():
+    if "--minimizado" in sys.argv:
         app.after(800, (lambda: app.withdraw()) if app.bandeja else app.iconify)
     app.mainloop()
     return 0

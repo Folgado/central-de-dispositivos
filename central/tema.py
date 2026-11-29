@@ -5,6 +5,8 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
 
+from .idioma import t
+
 FONTE, EMOJI = "Segoe UI", "Segoe UI Emoji"
 
 COR = {
@@ -137,7 +139,7 @@ class JanelaAviso(tk.Toplevel):
     """Aviso escuro, por cima de tudo, com contagem grande e barra. Fecha sozinho no zero se ninguém clicar."""
 
     def __init__(self, raiz, titulo: str, detalhe: str, ate: datetime, botoes: list[tuple[str, object]],
-                 icone_janela: str | None = None, rotulo_fim: str = "para começar"):
+                 icone_janela: str | None = None, rotulo_fim: str | None = None):
         super().__init__(raiz)
         cor = COR["noite"]
         self.title(titulo)
@@ -156,7 +158,9 @@ class JanelaAviso(tk.Toplevel):
         linha.pack(fill="x", pady=(8, 2))
         self._contagem = tk.Label(linha, text="", font=(FONTE, 34, "bold"), bg=cor, fg=COR["amarelo"])
         self._contagem.pack(side="left")
-        tk.Label(linha, text=f"{rotulo_fim}\neste aviso fecha sozinho no zero", font=(FONTE, 10), bg=cor,
+        rotulo_fim = rotulo_fim or t("until it starts", "para começar")
+        tk.Label(linha, text=rotulo_fim + "\n" + t("this notice closes by itself at zero", "este aviso fecha sozinho no zero"),
+                 font=(FONTE, 10), bg=cor,
                  fg=COR["noite_txt"], justify="left").pack(side="left", padx=(12, 0))
         self._larg = 520
         self._barra = tk.Canvas(self, width=self._larg, height=8, bg="#2c3566", highlightthickness=0)

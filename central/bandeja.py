@@ -11,6 +11,8 @@ import queue
 import threading
 from ctypes import wintypes as w
 
+from .idioma import t
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -144,7 +146,7 @@ class Bandeja:
         if self.itens:
             user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
         user32.AppendMenuW(menu, MF_STRING, 1, self.texto_abrir)
-        user32.AppendMenuW(menu, MF_STRING, 2, "Sair")
+        user32.AppendMenuW(menu, MF_STRING, 2, t("Exit", "Sair"))
         pt = POINT()
         user32.GetCursorPos(ctypes.byref(pt))
         user32.SetForegroundWindow(hwnd)

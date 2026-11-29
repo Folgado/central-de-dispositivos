@@ -67,7 +67,6 @@ central/
   som/            Core Audio via COM/ctypes (padrão, volume, medidores, por app)
   monitores/      desligar/religar a tela e saber o estado dela
   paginas/        uma página por item do menu
-apoio.json        canais de apoio mostrados em 💜 Apoiar (troque no seu fork)
 ```
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md).

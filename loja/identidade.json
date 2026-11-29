@@ -1,6 +1,0 @@
-{
-  "_comentario": "Troque pelos valores do Partner Center (Produto > Identidade do produto) antes de enviar para a Store. Estes servem só para testar o pacote localmente.",
-  "Name": "CentralDeDispositivos.Teste",
-  "Publisher": "CN=CentralDeDispositivosTeste",
-  "PublisherDisplayName": "Central de Dispositivos (teste)"
-}

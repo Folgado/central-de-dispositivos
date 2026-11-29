@@ -8,7 +8,8 @@ import sys
 from ctypes import wintypes as w
 from pathlib import Path
 
-from . import EMPACOTADO, NOME, RAIZ, argumentos, executavel
+from . import RAIZ, argumentos, executavel
+from .idioma import NOME, NOMES_ATALHO, t
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -58,31 +59,35 @@ def _pasta(especial: str) -> Path:
     return Path(r.stdout.strip())
 
 
-def caminho_atalho(onde: str) -> Path:
-    return _pasta("Startup" if onde == "inicializacao" else "Desktop") / f"{NOME}.lnk"
+def caminho_atalho(onde: str, nome: str | None = None) -> Path:
+    return _pasta("Startup" if onde == "inicializacao" else "Desktop") / f"{nome or NOME}.lnk"
 
 
-def criar_atalho(onde: str, icone: Path) -> tuple[bool, str]:
-    destino = caminho_atalho(onde)
+def existe_atalho(onde: str) -> bool:
+    pasta = caminho_atalho(onde).parent
+    return any((pasta / f"{n}.lnk").exists() for n in NOMES_ATALHO)
+
+
+def criar_atalho(onde: str, icone: Path, nome: str | None = None) -> tuple[bool, str]:
+    remover_atalho(onde)   # a shortcut in another language would start the app twice
+    destino = caminho_atalho(onde, nome)
     pyw = executavel()
     args = subprocess.list2cmdline(argumentos(*(["--minimizado"] if onde == "inicializacao" else [])))
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ALVO_LNK);"
           "$s.TargetPath=$env:ALVO_EXE;$s.Arguments=$env:ALVO_ARGS;$s.WorkingDirectory=$env:ALVO_DIR;"
-          "$s.IconLocation=$env:ALVO_ICO;$s.Description='Controles, som e monitores num lugar so';$s.Save()")
+          "$s.IconLocation=$env:ALVO_ICO;$s.Description=$env:ALVO_DESC;$s.Save()")
     amb = dict(os.environ, ALVO_LNK=str(destino), ALVO_EXE=str(pyw), ALVO_ARGS=args, ALVO_DIR=str(RAIZ),
-               ALVO_ICO=f"{icone},0")
+               ALVO_ICO=f"{icone},0", ALVO_DESC=t("Controllers, sound and monitors in one place",
+                                                  "Controles, som e monitores num lugar só"))
     r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, env=amb,
                        creationflags=CREATE_NO_WINDOW)
     return destino.exists(), (r.stderr or "").strip()[-300:]
 
 
 def remover_atalho(onde: str) -> None:
-    try:
-        caminho_atalho(onde).unlink()
-    except OSError:
-        pass
-
-
-def iniciado_no_logon() -> bool:
-    """Na versão da Store o Windows abre o app no logon sem argumentos: logo após ligar, começa na bandeja."""
-    return EMPACOTADO and _k32.GetTickCount64() < 4 * 60 * 1000
+    pasta = caminho_atalho(onde).parent
+    for n in NOMES_ATALHO:
+        try:
+            (pasta / f"{n}.lnk").unlink()
+        except OSError:
+            pass

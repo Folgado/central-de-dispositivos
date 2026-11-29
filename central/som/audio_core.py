@@ -17,6 +17,8 @@ from ctypes import POINTER, WINFUNCTYPE, byref, c_float, c_int, c_uint, c_ulong,
 from ctypes import wintypes as w
 from dataclasses import dataclass, field
 
+from ..idioma import t
+
 ole32 = ctypes.OleDLL("ole32")
 combase = ctypes.WinDLL("combase")
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -31,11 +33,13 @@ CLSCTX_ALL = 23
 E_NOTFOUND = -2147023728  # 0x80070490
 
 TIPOS = {  # EndpointFormFactor -> (nome amigável, ícone)
-    0: ("Rede", "🌐"), 1: ("Alto-falantes", "🔊"), 2: ("Linha", "🔌"), 3: ("Fones de ouvido", "🎧"),
-    4: ("Microfone", "🎤"), 5: ("Headset", "🎧"), 6: ("Fone de mão", "📞"), 7: ("Digital", "🔌"),
-    8: ("S/PDIF", "🔌"), 9: ("Monitor / TV (HDMI)", "🖥"), 10: ("Outro", "🔈"),
+    0: (t("Network", "Rede"), "🌐"), 1: (t("Speakers", "Alto-falantes"), "🔊"), 2: (t("Line", "Linha"), "🔌"),
+    3: (t("Headphones", "Fones de ouvido"), "🎧"), 4: (t("Microphone", "Microfone"), "🎤"), 5: ("Headset", "🎧"),
+    6: (t("Handset", "Fone de mão"), "📞"), 7: ("Digital", "🔌"),
+    8: ("S/PDIF", "🔌"), 9: ("Monitor / TV (HDMI)", "🖥"), 10: (t("Other", "Outro"), "🔈"),
 }
-ESTADOS = {ATIVO: "Ativo", DESATIVADO: "Desativado", AUSENTE: "Não encontrado", DESCONECTADO: "Desconectado"}
+ESTADOS = {ATIVO: t("Active", "Ativo"), DESATIVADO: t("Disabled", "Desativado"), AUSENTE: t("Not found", "Não encontrado"),
+           DESCONECTADO: t("Unplugged", "Desconectado")}
 
 
 class GUID(ctypes.Structure):
@@ -376,7 +380,8 @@ class Audio:
             finally:
                 combase.WindowsDeleteString(hs)
             if self._fabrica is None:
-                raise RuntimeError("Este Windows não permite escolher dispositivo por aplicativo (precisa do Windows 10 1803+).")
+                raise RuntimeError(t("This Windows version can't set a device per app (needs Windows 10 1803+).",
+                                     "Este Windows não permite escolher dispositivo por aplicativo (precisa do Windows 10 1803+)."))
         return self._fabrica
 
     @staticmethod

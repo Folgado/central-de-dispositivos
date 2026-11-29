@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .. import DADOS, argumentos, executavel
 from . import dispositivos as D
+from ..idioma import t
 
 PASTA = DADOS / "controles"
 ESTADO = PASTA / "estado.json"
@@ -101,20 +102,21 @@ def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progres
     desliga todos os controles XInput ativos, liga o escolhido primeiro e depois os demais."""
     ativos = [d for d in todos if d.xinput and not d.desabilitado]
     if escolhido not in ativos:
-        return False, "O dispositivo escolhido não está ativo ou não usa XInput (não ocupa posição de Jogador)."
+        return False, t("The chosen device is not active or doesn't use XInput (it has no player slot).",
+                         "O dispositivo escolhido não está ativo ou não usa XInput (não ocupa posição de Jogador).")
     ordem = [escolhido] + sorted([d for d in ativos if d is not escolhido], key=lambda d: d.jogador or 9)
     desligados: list[D.Dispositivo] = []
     try:
         for d in ordem:
-            progresso(f"Desligando temporariamente: {d.nome}")
+            progresso(t("Temporarily turning off: {n}", "Desligando temporariamente: {n}", n=d.nome))
             ok, saida = desabilitar(d, registrar=False)
             if not ok:
-                return False, f"Não consegui desligar '{d.nome}': {saida[-200:]}"
+                return False, t("Couldn't turn off '{n}': {e}", "Não consegui desligar '{n}': {e}", n=d.nome, e=saida[-200:])
             desligados.append(d)
         time.sleep(1.5)
     finally:
         for d in (ordem if len(desligados) == len(ordem) else desligados):
-            progresso(f"Religando: {d.nome}")
+            progresso(t("Turning back on: {n}", "Religando: {n}", n=d.nome))
             habilitar(d.instance_id)
             time.sleep(1.5)   # dá tempo de o Windows atribuir a posição antes do próximo
     time.sleep(1.0)
@@ -124,10 +126,12 @@ def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progres
     novo = next((d for d in lista if d.instance_id == escolhido.instance_id), None)
     if novo and novo.jogador == 1:
         log(f"prioridade OK: {escolhido.nome}")
-        return True, f"'{escolhido.nome}' agora é o Jogador 1."
+        return True, t("'{n}' is now Player 1.", "'{n}' agora é o Jogador 1.", n=escolhido.nome)
     j = novo.jogador if novo else None
-    return False, (f"Terminei, mas '{escolhido.nome}' ficou como Jogador {j or '?'}. "
-                   "Alguns controles sem fio demoram para reconectar; tente de novo ou desabilite os outros.")
+    return False, t("Done, but '{n}' ended up as Player {j}. Some wireless controllers take a while to reconnect; "
+                    "try again or disable the others.",
+                    "Terminei, mas '{n}' ficou como Jogador {j}. Alguns controles sem fio demoram para reconectar; "
+                    "tente de novo ou desabilite os outros.", n=escolhido.nome, j=j or "?")
 
 
 def assinatura(d: D.Dispositivo) -> dict:
