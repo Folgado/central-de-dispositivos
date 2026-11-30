@@ -2,7 +2,18 @@
 
 **Controllers, sound and monitors for Windows — in one simple place.**
 
-*[Leia em português](README.pt-BR.md)*
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB) ![MIT license](https://img.shields.io/badge/license-MIT-green) ![Free](https://img.shields.io/badge/price-free-brightgreen)
+
+*[Leia em português](README.pt-BR.md)* · **[Install](#install)** · **[Support](#support)**
+
+### Fixes problems like
+
+- The wrong device became **Player 1** (a gaming keyboard in "controller mode", a wheel, an adapter...) and the game ignores your gamepad.
+- You want **Discord on the headset and the game on the speakers**, or Spotify on one device and everything else on another.
+- You need to **turn the monitors off without turning the PC off**, so downloads, music or servers keep running overnight.
+- You want the PC to **lower the sound or turn the screens off by itself** at set times, and put everything back afterwards.
+
+### What it does
 
 - 🎮 **Controllers** — see which gamepad is Player 1–4 (press a button and its slot lights up), choose your main controller and disable whatever gets in the way (e.g. a keyboard in "controller mode"). It can re-apply your choice at every sign-in.
 - 🔊 **Sound** — pick the default and the calls device (output and microphone) in one click, see each device's level, and send specific apps to different devices (e.g. Discord on the headset, a game on the speakers).
@@ -82,4 +93,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support
 
-Device Hub is free. If it makes your day easier, see the **💜 Support the project** page inside the program — and a ⭐ on the repository already helps a lot.
+Device Hub is free: no ads, no paid tier, no data collection. If it makes your day easier:
+
+- 💠 **Pix** (Brazil, random key): `8fdf6d27-f792-4caf-8461-f8955889804c` — the same key is on the **💜 Support the project** page inside the program.
+- ⭐ Star the repository: it helps other people find the program.
+- 🐞 Report devices that don't show up right in an [issue](../../issues), with the model name.

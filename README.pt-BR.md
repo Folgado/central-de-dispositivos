@@ -2,7 +2,18 @@
 
 **Controles, som e monitores do Windows num lugar só — simples de usar.**
 
-*[Read in English](README.md)*
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB) ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green) ![Grátis](https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-brightgreen)
+
+*[Read in English](README.md)* · **[Instalar](#instalar)** · **[Tutoriais em português](https://pcsemdordecabeca.blogspot.com)** · **[Apoiar com Pix](#apoie)**
+
+### Resolve problemas como
+
+- O controle errado virou o **Jogador 1** (teclado gamer em "modo controle", volante, adaptador...) e o jogo não responde.
+- Quer o **Discord no headset e o jogo na caixa de som**, ou o Spotify num aparelho e o resto em outro.
+- Precisa **desligar o monitor sem desligar o PC** para deixar downloads, músicas ou servidores rodando à noite.
+- Quer que o PC **abaixe o som ou apague as telas sozinho** num horário, e volte tudo como estava depois.
+
+### O que ele faz
 
 - 🎮 **Controles** — veja qual controle é o Jogador 1–4 (aperte um botão e a posição acende), escolha o controle principal e desabilite o que atrapalha (ex.: teclado em "modo controle"). Pode reaplicar sua escolha a cada logon.
 - 🔊 **Som** — escolha o aparelho padrão e o de chamadas (saída e microfone) com um clique, veja o nível de cada um e mande aplicativos específicos para aparelhos diferentes (ex.: Discord no headset, jogo nas caixas).
@@ -57,6 +68,22 @@ Clique em **⟳ Atualizar programa** (canto inferior esquerdo). Ele faz `git pul
 - A tarefa de logon roda como administrador, então ela usa uma cópia do programa em `Arquivos de Programas` (só administradores alteram) com o Python em modo isolado. Exige o Python instalado para todos os usuários.
 - Achou uma vulnerabilidade? Veja [SECURITY.md](SECURITY.md).
 
+## Perguntas frequentes
+
+**É grátis mesmo?** Sim. Sem anúncios, sem versão paga e sem coleta de dados. O projeto vive de apoio voluntário (veja abaixo).
+
+**Por que precisa de Python e Git?** O programa é escrito em Python (só a biblioteca padrão) e se atualiza com `git pull`. O instalador confere os dois e, se faltar algum, oferece instalar pelo `winget`, o instalador oficial de programas do Windows.
+
+**O Windows mostrou um aviso ao abrir o instalador. É seguro?** O aviso aparece para arquivos `.cmd` baixados da internet. Todo o código está aberto neste repositório e pode ser lido antes de rodar.
+
+**Funciona com controle de PS4/PS5, Xbox, 8BitDo...?** Ele lista os dispositivos de jogo que o Windows reconhece. Encontrou um aparelho que não aparece direito? Abra uma [issue](../../issues) dizendo o modelo.
+
+**Mais dúvidas e passo a passo:** veja os [tutoriais em português](https://pcsemdordecabeca.blogspot.com).
+
 ## Apoie
 
-A Central de Dispositivos é gratuita. Se ela facilita o seu dia, veja a página **💜 Apoiar o projeto** dentro do programa — e uma ⭐ no repositório já ajuda muito.
+A Central de Dispositivos é gratuita. Se ela facilita o seu dia, considere apoiar o desenvolvimento:
+
+- 💠 **Pix** (chave aleatória): `8fdf6d27-f792-4caf-8461-f8955889804c` — a mesma chave aparece na página **💜 Apoiar o projeto**, dentro do programa.
+- ⭐ Dê uma estrela no repositório: ajuda outras pessoas a encontrarem o programa.
+- 📣 Indique para amigos que jogam, fazem live ou deixam o PC ligado à noite.

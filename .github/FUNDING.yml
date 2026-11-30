@@ -1,0 +1,3 @@
+# Shows the "Sponsor" button on the repository page.
+# Pix is not a URL, so the button points to the support section of the README.
+custom: ["https://github.com/Folgado/central-de-dispositivos/blob/main/README.pt-BR.md#apoie"]
