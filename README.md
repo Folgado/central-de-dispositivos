@@ -83,7 +83,7 @@ central/
   sistema.py      single instance, shortcuts, DPI
   bandeja.py      tray icon (Shell_NotifyIcon via ctypes)
   atualizador.py  git fetch/pull
-  controles/      detection (PowerShell + XInput) and actions (pnputil, schtasks)
+  controles/      detection (PowerShell + XInput) and actions (USB port restart, pnputil, schtasks)
   som/            Core Audio via COM/ctypes (default device, volume, meters, per app)
   monitores/      turn the screen off/on and track its state
   paginas/        one page per menu item
