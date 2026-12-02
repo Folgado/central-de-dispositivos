@@ -15,6 +15,7 @@ import shutil
 
 from .. import DADOS, ENTRADA, argumentos, executavel, programa_do_sistema
 from . import dispositivos as D
+from . import pnp as P
 from ..idioma import t
 
 PASTA = DADOS / "controles"
@@ -64,9 +65,19 @@ def log(msg: str) -> None:
 
 
 # ---------------------------------------------------------------- pnputil
-def _pnputil(acao: str, instance_id: str) -> tuple[bool, str]:
-    r = subprocess.run([programa_do_sistema("pnputil.exe"), f"/{acao}-device", instance_id], capture_output=True,
-                       creationflags=D.CREATE_NO_WINDOW, timeout=60)
+MSG_PRESO = ("Windows waited {s} s and gave up: some program keeps this device open (a game, Steam, the browser…). "
+             "Close them and try again.",
+             "O Windows esperou {s} s e desistiu: algum programa mantém este dispositivo aberto (um jogo, a Steam, o "
+             "navegador…). Feche-os e tente de novo.")
+
+
+def _pnputil(acao: str, instance_id: str, limite: int = 75) -> tuple[bool, str]:
+    try:
+        r = subprocess.run([programa_do_sistema("pnputil.exe"), f"/{acao}-device", instance_id], capture_output=True,
+                           creationflags=D.CREATE_NO_WINDOW, timeout=limite)
+    except subprocess.TimeoutExpired:
+        log(f"{acao} {instance_id} -> timeout after {limite}s (device kept open by some program)")
+        return False, t(*MSG_PRESO, s=limite)
     saida = (r.stdout + r.stderr).decode("cp850", errors="replace").strip()
     ok = r.returncode in (0, 3010)   # 3010 = ok, mas pede reinicialização
     log(f"{acao} {instance_id} -> rc={r.returncode} {saida[-200:]!r}")
@@ -74,7 +85,20 @@ def _pnputil(acao: str, instance_id: str) -> tuple[bool, str]:
 
 
 def desabilitar(d: D.Dispositivo, registrar: bool = True) -> tuple[bool, str]:
-    ok, saida = _pnputil("disable", d.instance_id)
+    """Turns a device off. USB devices: mark disabled + restart the USB port (doesn't depend on other programs closing
+    the device). Others (Bluetooth, software): pnputil, which needs every program to let go of it."""
+    estavel = P.no_estavel(d.instance_id)
+    try:
+        # only when the device itself keeps its ID across reconnections (a driver-created device such as a
+        # keyboard's controller emulation comes back with a new ID, so the "disabled" mark wouldn't stick)
+        if estavel and estavel.upper() == d.instance_id.upper() and P.desligar_sem_pedir(d.instance_id):
+            ok, saida = True, ""
+            log(f"disable {d.instance_id} -> ok (USB port restart)")
+        else:
+            ok, saida = _pnputil("disable", d.instance_id)
+    except OSError as ex:
+        log(f"disable {d.instance_id} -> USB port restart failed: {ex}")
+        ok, saida = _pnputil("disable", d.instance_id)
     if ok and registrar:
         est = carregar()
         est["desabilitados_pelo_programa"][d.instance_id] = {"nome": d.nome, "quando": datetime.now().isoformat(timespec="seconds")}
@@ -83,7 +107,13 @@ def desabilitar(d: D.Dispositivo, registrar: bool = True) -> tuple[bool, str]:
 
 
 def habilitar(instance_id: str) -> tuple[bool, str]:
-    ok, saida = _pnputil("enable", instance_id)
+    try:
+        P.habilitar(instance_id)
+        ok, saida = True, ""
+        log(f"enable {instance_id} -> ok")
+    except OSError as ex:
+        log(f"enable {instance_id} -> {ex}; trying pnputil")
+        ok, saida = _pnputil("enable", instance_id)
     if ok:
         est = carregar()
         est["desabilitados_pelo_programa"].pop(instance_id, None)
@@ -101,30 +131,73 @@ def desfazer_tudo() -> list[str]:
 
 
 # ---------------------------------------------------------------- prioridade
-def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progresso=print) -> tuple[bool, str]:
-    """Faz o dispositivo escolhido virar Jogador 1.
+def _desligar_temporario(d: D.Dispositivo) -> tuple[bool, str, str]:
+    """(ok, error, instance ID that was turned off). USB: the stable interface that contains the device is marked
+    disabled and the port restarts (doesn't depend on programs closing the controller). Others: pnputil.
+    Whatever is turned off is registered, so "Undo everything" can turn it back on if something goes wrong."""
+    estavel = P.no_estavel(d.instance_id)
+    if estavel:
+        est = carregar()
+        est["desabilitados_pelo_programa"][estavel] = {"nome": d.nome, "quando": datetime.now().isoformat(timespec="seconds")}
+        salvar(est)
+        try:
+            P.desligar_sem_pedir(d.instance_id, alvo=estavel)
+            log(f"temporary off {estavel} ({d.nome}) -> ok (USB port restart)")
+            return True, "", estavel
+        except OSError as ex:
+            log(f"temporary off {estavel} -> USB port restart failed: {ex}")
+            habilitar(estavel)
+    ok, saida = desabilitar(d)
+    return ok, saida, d.instance_id
 
-    O Windows entrega as posições XInput na ordem em que os controles aparecem. Então:
-    desliga todos os controles XInput ativos, liga o escolhido primeiro e depois os demais."""
+
+def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progresso=print) -> tuple[bool, str]:
+    """Makes the chosen device Player 1.
+
+    Windows gives XInput slots in arrival order, always the lowest free one, and slots don't move up when a device
+    leaves. So: turn the other XInput devices off (their slots become free), make the chosen one reconnect (it takes
+    slot 1) and turn the others back on (they take the next slots).
+
+    USB devices are turned off/reconnected by restarting their USB port, which doesn't depend on other programs
+    closing the controller (games, Steam, browsers and dwm keep it open and make pnputil hang)."""
     ativos = [d for d in todos if d.xinput and not d.desabilitado]
     if escolhido not in ativos:
         return False, t("The chosen device is not active or doesn't use XInput (it has no player slot).",
                          "O dispositivo escolhido não está ativo ou não usa XInput (não ocupa posição de Jogador).")
-    ordem = [escolhido] + sorted([d for d in ativos if d is not escolhido], key=lambda d: d.jogador or 9)
-    desligados: list[D.Dispositivo] = []
+    outros = [d for d in ativos if d is not escolhido]
+    if len([d for d in ativos if d.jogador]) == len(D.vagas_xinput()):
+        outros = [d for d in outros if d.jogador]   # every slot is identified: leave the slotless ones alone
+    outros.sort(key=lambda d: d.jogador or 9)
+    desligados: list[tuple[D.Dispositivo, str]] = []
     try:
-        for d in ordem:
+        for d in outros:
             progresso(t("Temporarily turning off: {n}", "Desligando temporariamente: {n}", n=d.nome))
-            ok, saida = desabilitar(d, registrar=False)
+            ok, saida, iid = _desligar_temporario(d)
             if not ok:
-                return False, t("Couldn't turn off '{n}': {e}", "Não consegui desligar '{n}': {e}", n=d.nome, e=saida[-200:])
-            desligados.append(d)
-        time.sleep(1.5)
+                return False, t("Couldn't turn off '{n}': {e}", "Não consegui desligar '{n}': {e}", n=d.nome, e=saida[-300:])
+            desligados.append((d, iid))
+        progresso(t("Reconnecting: {n}", "Reconectando: {n}", n=escolhido.nome))
+        try:
+            reconectou = P.reconectar(escolhido.instance_id)
+        except OSError as ex:
+            log(f"reconnect {escolhido.instance_id} -> {ex}")
+            reconectou = False
+        if not reconectou:   # Bluetooth/software: pnputil (needs programs to let go of it)
+            ok, saida = _pnputil("disable", escolhido.instance_id)
+            if not ok:
+                return False, t("Couldn't reconnect '{n}': {e}", "Não consegui reconectar '{n}': {e}", n=escolhido.nome,
+                                e=saida[-300:])
+            time.sleep(1.0)
+            _pnputil("enable", escolhido.instance_id)
+        # wireless controllers may take a few seconds to pair with their receiver again
+        P.esperar(lambda: any(v.jogador == 1 for v in D.vagas_xinput()), 20, 0.5)
     finally:
-        for d in (ordem if len(desligados) == len(ordem) else desligados):
+        for d, iid in desligados:
             progresso(t("Turning back on: {n}", "Religando: {n}", n=d.nome))
-            habilitar(d.instance_id)
-            time.sleep(1.5)   # dá tempo de o Windows atribuir a posição antes do próximo
+            ok, saida = habilitar(iid)
+            if not ok:
+                log(f"couldn't turn '{d.nome}' back on: {saida}")
+            time.sleep(1.0)
     time.sleep(1.0)
     vagas = D.vagas_xinput()
     lista = D.montar(D.ler_brutos())
@@ -134,6 +207,7 @@ def dar_prioridade(escolhido: D.Dispositivo, todos: list[D.Dispositivo], progres
         log(f"priority OK: {escolhido.nome}")
         return True, t("'{n}' is now Player 1.", "'{n}' agora é o Jogador 1.", n=escolhido.nome)
     j = novo.jogador if novo else None
+    log(f"priority: '{escolhido.nome}' ended up as Player {j}; slots={vagas}")
     return False, t("Done, but '{n}' ended up as Player {j}. Some wireless controllers take a while to reconnect; "
                     "try again or disable the others.",
                     "Terminei, mas '{n}' ficou como Jogador {j}. Alguns controles sem fio demoram para reconectar; "

@@ -286,10 +286,14 @@ class PaginaControles(tk.Frame):
             messagebox.showinfo(titulo, t("'{n}' is already Player 1 and was saved as your favorite.",
                                           "'{n}' já é o Jogador 1 e ficou salvo como o seu preferido.", n=d.nome))
             return
-        if not messagebox.askyesno(titulo, t("Make '{n}' Player 1?\n\nThe controllers will turn off and back on for a few "
-                                             "seconds (the chosen one first). Don't use the controllers meanwhile.",
-                                             "Fazer '{n}' virar o Jogador 1?\n\nOs controles vão desligar e religar por alguns "
-                                             "segundos (o escolhido primeiro). Não use os controles enquanto isso.", n=d.nome)):
+        if not messagebox.askyesno(titulo, t("Make '{n}' Player 1?\n\nThe other controllers turn off for a few seconds and "
+                                             "the chosen one reconnects, like unplugging and plugging the USB cable back in "
+                                             "(a keyboard that emulates a controller reconnects too). It works even with "
+                                             "games open. Don't use the controllers meanwhile.",
+                                             "Fazer '{n}' virar o Jogador 1?\n\nOs outros controles desligam por alguns "
+                                             "segundos e o escolhido reconecta, como tirar e pôr o cabo USB (um teclado que "
+                                             "imita controle também reconecta). Funciona mesmo com jogos abertos. Não use os "
+                                             "controles enquanto isso.", n=d.nome)):
             return
         A.salvar(est)
         prog = lambda m: self.after(0, lambda: self.app.status_msg(m))  # noqa: E731
